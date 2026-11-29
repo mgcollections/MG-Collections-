@@ -46,11 +46,11 @@ const CONFIG = {
   upiHolder: "",                      // optional: the name the payer's UPI app shows for this UPI ID (leave empty if you are not sure)
   useAppButtons: true,                // true = one-tap Google Pay / PhonePe / Paytm / BHIM buttons with the amount filled in. If a bank refuses them ("limit exceeded") for a personal UPI ID, customers use the "Pay with the UPI ID instead" backup under the buttons. false = UPI ID + QR only.
   codEnabled: true,                   // Cash on delivery option (Bhagalpur only). The Settings tab of the sheet can switch it off.
-  // Delivery charges. The customer picks their area at checkout and sees the charge BEFORE ordering.
-  nearAreaFee: 49,            // for the chowks / areas listed in DELIVERY_AREAS below
-  otherBhagalpurFee: 89,     // any other area in Bhagalpur
+  // Delivery charges. They are worked out from the PIN code the customer types, and shown BEFORE ordering.
+  nearAreaFee: 49,            // the PIN codes in nearAreaPins below
+  otherBhagalpurFee: 89,     // any other Bhagalpur PIN code
   outsideFee: 0,              // outside Bhagalpur: one flat charge, e.g. 120. Leave 0 to say "confirmed on WhatsApp before dispatch"
-  freeDeliveryAbove: 999,     // free delivery inside Bhagalpur on orders of this amount or more. Set 0 for no free delivery
+  freeDeliveryAbove: 599,     // free delivery inside Bhagalpur on orders of this amount or more. Set 0 for no free delivery
   bhagalpurPinPrefixes: ["812", "813"],   // PIN codes that count as Bhagalpur
   nearAreaPins: ["812001", "812002"],     // the lower delivery fee (nearAreaFee) applies ONLY to these PIN codes
   cancelLocalHrs: 2,                      // a customer can cancel their own order for this many hours (Bhagalpur). The Settings tab of the sheet can change it. 0 = not allowed
@@ -78,28 +78,6 @@ const PRODUCTS = [
   // , { id:"002", name:"...", price:0, category:"jewellery", description:"...", images:["..."], stock:5 }
 ];
 
-/* =====================================================
-   DELIVERY_AREAS - chowks / roads with the LOWER delivery charge (CONFIG.nearAreaFee)
-   Customers pick their nearest one at checkout. Add or remove lines freely.
-   Any other Bhagalpur area gets CONFIG.otherBhagalpurFee.
-   ===================================================== */
-const DELIVERY_AREAS = [
-  "Adampur Chowk",
-  "Variety Chowk",
-  "Tilkamanjhi Chowk",
-  "Naya Bazar",
-  "Gurhatta Chowk",
-  "Ishakchak Chowk",
-  "Khalifabagh Chowk",
-  "SM College Road",
-  "Surkhikal Road",
-  "Kacheri Chowk",
-  "Sarai Chowk",
-  "Kotwali Chowk",
-  "Station Chowk",
-  "Tatarpur Chowk",
-  "Manali Chowk"
-];
 </script>
 
 <script>
@@ -222,6 +200,22 @@ form input,form textarea{width:100%;padding:12px 14px;border:1.5px solid var(--l
 form input:focus,form textarea:focus,form select:focus{outline:none;border-color:var(--clay)}
 form select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--white);font-family:inherit;font-size:.95rem;color:var(--cocoa)}
 form textarea{resize:vertical;min-height:90px}
+/* Checkout: small floating labels inside each box (Contact / Delivery) */
+.fs-title{font-family:inherit;font-size:1.15rem;font-weight:600;letter-spacing:.01em;margin:22px 0 12px}
+.fs-title:first-child{margin-top:0}
+.fl{position:relative;margin:0 0 12px}
+.fl input,.fl select{display:block;width:100%;height:56px;padding:23px 14px 6px;font-size:1rem;line-height:1.2;appearance:none;-webkit-appearance:none;background-color:var(--white)}
+.fl label{position:absolute;left:15px;top:17px;margin:0;font-size:.98rem;font-weight:400;color:var(--muted);pointer-events:none;transition:top .15s,font-size .15s;line-height:1.2;max-width:calc(100% - 30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl input:focus+label,.fl input:not(:placeholder-shown)+label,.fl-sel label{top:8px;font-size:.72rem}
+.fl-sel select{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23666' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;text-overflow:ellipsis}
+.fl-sel select:disabled{opacity:1;color:var(--cocoa)}
+.fl.bad input,.fl.bad select{border-color:#c0392b!important}
+.fl-two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.fl-three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+@media(max-width:520px){.fl-three{grid-template-columns:1fr 1fr}.fl-three .fl-city{grid-column:1/-1}}
+.chk{display:flex;align-items:flex-start;gap:10px;margin:8px 0 6px;font-weight:400;font-size:.92rem;cursor:pointer}
+.chk input{width:18px;height:18px;padding:0;margin:2px 0 0;flex:none;accent-color:var(--clay)}
+.chk small{color:var(--muted);font-size:.8rem}
 .form-card{background:var(--white);padding:24px;border-radius:var(--radius);box-shadow:var(--shadow)}
 .error{color:#a33;margin-top:12px;font-size:.92rem}
 .success{text-align:center;padding:70px 20px}
@@ -362,6 +356,9 @@ footer .logo{color:#f0e6d6;font-size:1.5rem;display:block;margin-bottom:4px}
 .adm-btn.main{background:var(--clay);border-color:var(--clay);color:#fff}
 .adm-btn.wa{background:#2e7d4f;border-color:#2e7d4f;color:#fff}
 .adm-btn.danger{color:#9b2c22;border-color:#e3b1ab}
+.adm-star.on{background:#fbf1d9;border-color:#d9b25a;color:#7a5410}
+.adm-bestnote{margin:0 0 14px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--white);font-size:.85rem;color:var(--cocoa);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.adm-bestnote .adm-btn{padding:7px 12px}
 .adm-btn:disabled{opacity:.6}
 .adm-err{color:#9b2c22;font-size:.88rem;margin:6px 0}
 .adm-cust,.adm-sub,.adm-items{overflow-wrap:anywhere}
@@ -795,6 +792,16 @@ footer .foot-grid a:hover{color:#fff}
 .wish:active svg{transform:scale(.85)}
 .gal-col{position:relative}
 .gal-col .wish{top:12px;right:12px;width:44px;height:44px}
+.best-row{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 14px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.best-row .card{flex:0 0 clamp(165px,23%,250px);scroll-snap-align:start}
+@media(max-width:700px){.best-row{gap:12px}.best-row .card{flex:0 0 44vw;max-width:210px}}
+.wish-sync{max-width:520px;margin:-10px auto 28px;padding:16px 18px;border:1px solid var(--line);border-radius:4px;background:var(--white);text-align:center}
+.wish-sync p{margin:0 0 10px;font-size:.9rem;color:var(--cocoa)}
+.wish-sync .small{font-size:.78rem;color:var(--muted);margin:10px 0 0}
+.wish-sync form{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.wish-sync input{flex:1 1 170px;min-width:0;max-width:240px;padding:11px 12px;border:1.5px solid var(--line);border-radius:4px;font-family:inherit;font-size:1rem;background:var(--white);text-align:center}
+.wish-sync .btn{padding:11px 18px}
+.wish-sync .linkbtn{background:none;border:0;padding:6px 4px;color:var(--clay);font:inherit;font-size:.82rem;text-decoration:underline;cursor:pointer}
 .wish-empty{text-align:center;padding:70px 0 40px}
 .wish-empty h2{font-size:2.2rem}
 .wish-empty p{margin:10px 0 22px;color:var(--muted)}
@@ -1011,7 +1018,7 @@ const money = (n) => CONFIG.currency + Number(n).toLocaleString("en-IN");
 /* ---------- Catalogue: designs (products) with colour variants ----------
    product = { id: code, name, category, description, images[], variants: [{ sku, colour, price, stock, photo }], price (lowest), stock (total) }
    The cart stores the variant's sku. */
-let CATALOG = [];
+let CATALOG = [], BEST = [];
 const SHEET_MODE = !!CONFIG.sheetApiUrl;
 const CATALOG_CACHE_KEY = CONFIG.cartKey + " catalog";
 function finishProduct(p) {
@@ -1137,16 +1144,7 @@ function reconcileCart() {
   if (JSON.stringify(before) !== JSON.stringify(after)) { saveCart(after); return true; }
   return false;
 }
-/* ---------- Delivery charge by area (shown before the customer orders) ---------- */
-const AREA_OTHER = "other", AREA_OUT = "outside";
-function areaValue() { const el = $("#f-area"); return el ? el.value : ""; }
-function areaZone() { const v = areaValue(); return !v ? "none" : v === AREA_OTHER ? "other" : v === AREA_OUT ? "outside" : "near"; }
-function areaLabel() {
-  const v = areaValue();
-  if (v === AREA_OTHER) return "Other area in Bhagalpur";
-  if (v === AREA_OUT) return "Outside Bhagalpur";
-  return v.startsWith("near:") ? v.slice(5) : "";
-}
+/* ---------- Delivery charge by PIN code (shown before the customer orders) ---------- */
 function pinState() {                    // missing | bhagalpur | elsewhere
   const el = $("#f-pin"), v = el ? el.value.trim() : "";
   if (!/^\d{6}$/.test(v)) return "missing";
@@ -1154,23 +1152,20 @@ function pinState() {                    // missing | bhagalpur | elsewhere
 }
 const nearPinsText = () => CONFIG.nearAreaPins.join(" and ");
 function nearPinOk() { const el = $("#f-pin"); return CONFIG.nearAreaPins.includes(el ? el.value.trim() : ""); }
-function deliveryQuote(sub) {            // { amount: number | null, state: choose | needpin | pincheck | confirm | ok }
-  const zone = areaZone();
+function areaZone() { const st = pinState(); return st === "missing" ? "none" : st === "elsewhere" ? "outside" : nearPinOk() ? "near" : "other"; }
+function areaLabel() { const z = areaZone(); return z === "none" ? "" : z === "outside" ? "Outside Bhagalpur" : "Bhagalpur"; }
+function deliveryQuote(sub) {            // { amount: number | null, state: needpin | confirm | ok }
   if (sub <= 0) return { amount: 0, state: "ok" };
-  if (zone === "none") return { amount: null, state: "choose" };
-  if (zone === "outside") return CONFIG.outsideFee > 0 ? { amount: CONFIG.outsideFee, state: "ok" } : { amount: null, state: "confirm" };
-  if (pinState() === "elsewhere") return { amount: null, state: "pincheck" };      // Bhagalpur area chosen but PIN code is not Bhagalpur
+  const st = pinState();
+  if (st === "missing") return { amount: null, state: "needpin" };
+  if (st === "elsewhere") return CONFIG.outsideFee > 0 ? { amount: CONFIG.outsideFee, state: "ok" } : { amount: null, state: "confirm" };
   if (CONFIG.freeDeliveryAbove && sub >= CONFIG.freeDeliveryAbove) return { amount: 0, state: "ok" };
-  if (zone === "near") {                 // the lower fee needs a listed chowk AND one of the near-area PIN codes
-    if (pinState() === "missing") return { amount: null, state: "needpin" };
-    return { amount: nearPinOk() ? CONFIG.nearAreaFee : CONFIG.otherBhagalpurFee, state: "ok" };
-  }
-  return { amount: CONFIG.otherBhagalpurFee, state: "ok" };
+  return { amount: nearPinOk() ? CONFIG.nearAreaFee : CONFIG.otherBhagalpurFee, state: "ok" };
 }
 function grandTotal() { const s = cartTotal(); return s - offerDiscount(s) + (deliveryQuote(s).amount || 0); }
 function deliveryRangeNote() {
   const out = CONFIG.outsideFee > 0 ? `Outside Bhagalpur: ${money(CONFIG.outsideFee)}.` : "Outside Bhagalpur: we'll confirm the charge on WhatsApp before dispatch.";
-  return `Delivery in Bhagalpur: ${money(CONFIG.nearAreaFee)} for our main chowks (PIN ${nearPinsText()} only), ${money(CONFIG.otherBhagalpurFee)} for other areas and PIN codes${CONFIG.freeDeliveryAbove ? `, free on orders of ${money(CONFIG.freeDeliveryAbove)} or more` : ""}. ${out}`;
+  return `Delivery in Bhagalpur: ${money(CONFIG.nearAreaFee)} for PIN ${nearPinsText()}, ${money(CONFIG.otherBhagalpurFee)} for other Bhagalpur PIN codes${CONFIG.freeDeliveryAbove ? `, free on orders of ${money(CONFIG.freeDeliveryAbove)} or more` : ""}. ${out}`;
 }
 function totalsHTML(forCart) {
   const sub = cartTotal(), disc = offerDiscount(sub);
@@ -1183,7 +1178,7 @@ function totalsHTML(forCart) {
     <div class="row total"><span>Total (before delivery)</span><span>${money(sub - disc)}</span></div>`;
   }
   const q = deliveryQuote(sub);
-  const delText = q.state === "choose" ? "Choose your area" : q.state === "needpin" ? "Enter your PIN code" : q.state === "pincheck" ? "Check your PIN code" : q.state === "confirm" ? "Confirmed on WhatsApp" : q.amount ? money(q.amount) : "FREE";
+  const delText = q.state === "needpin" ? "Enter your PIN code" : q.state === "confirm" ? "Confirmed on WhatsApp" : q.amount ? money(q.amount) : "FREE";
   const zone = areaZone();
   const hint = q.state === "ok" && q.amount > 0 && (zone === "near" || zone === "other") && CONFIG.freeDeliveryAbove && sub < CONFIG.freeDeliveryAbove
     ? `<div class="hint" style="margin:-2px 0 10px">Add ${money(CONFIG.freeDeliveryAbove - sub)} more for free delivery</div>` : "";
@@ -1194,34 +1189,20 @@ function totalsHTML(forCart) {
     <div class="hint" style="margin:10px 0 0">${esc(deliveryTimeNote())}</div>`;
 }
 function refreshTotals() { const b = $("#totals-box"); if (b) b.innerHTML = totalsHTML(); refreshCod(); }
-/* Cash on delivery only for Bhagalpur: switch it off (and fall back to UPI) when the area or PIN is outside Bhagalpur */
+/* Cash on delivery only for Bhagalpur: switch it off (and fall back to UPI) when the PIN code is outside Bhagalpur */
 function refreshCod() {
   const opt = $("#cod-opt"); if (!opt) return;
   const inp = opt.querySelector("input"), note = $("#cod-note");
-  const blocked = areaZone() === "outside" || pinState() === "elsewhere";
+  const blocked = pinState() === "elsewhere";
   inp.disabled = blocked; opt.classList.toggle("off", blocked);
   if (blocked && inp.checked) { const u = document.querySelector('input[name="payment"][value="upi"]'); if (u) u.checked = true; }
   if (note) note.textContent = blocked ? "Cash on delivery is available only for addresses in Bhagalpur" : "Pay in cash when your order arrives (Bhagalpur only)";
 }
-function updateAreaWa() {
-  const a = $("#area-wa"); if (!a) return;
-  const val = (id) => { const el = $(id); return el ? el.value.trim() : ""; };
-  const addr = [val("#f-building"), val("#f-street"), val("#f-city")].filter(Boolean).join(", ") + (val("#f-pin") ? ` - ${val("#f-pin")}` : "");
-  const lm = val("#f-landmark");
-  const msg = `Hi ${CONFIG.storeName}, I'd like to check my delivery area before ordering.` +
-    (addr.replace(/[\s,-]/g, "") ? `\nMy address: ${addr}` : "") + (lm ? `\nNearest landmark: ${lm}` : "") +
-    `\nPlease tell me the delivery charge for my area.`;
-  a.href = `https://wa.me/${String(CONFIG.whatsappNumber).replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`;
-}
-function updateAreaHint() {
+function updateAreaHint() {              // the short line under City / State / PIN code
   const el = $("#area-hint"); if (!el) return;
-  const q = deliveryQuote(cartTotal());
-  el.textContent = q.state === "pincheck" ? "That PIN code isn't a Bhagalpur PIN code. Please check it, or choose \"Outside Bhagalpur\" as your area."
-    : q.state === "confirm" ? "Outside Bhagalpur we'll confirm the delivery charge with you on WhatsApp before dispatching. You pay nothing until you agree."
-    : q.state === "needpin" ? `${money(CONFIG.nearAreaFee)} delivery is only for PIN codes ${nearPinsText()}. Other Bhagalpur PIN codes are ${money(CONFIG.otherBhagalpurFee)}. Enter your PIN code to see your charge.`
-    : areaZone() === "near" && q.state === "ok" && q.amount === CONFIG.otherBhagalpurFee && !nearPinOk() ? `Your PIN code is not ${CONFIG.nearAreaPins.join(" or ")}, so the ${money(CONFIG.otherBhagalpurFee)} Bhagalpur delivery charge applies.`
-    : "Your delivery charge depends on this. Choose the chowk nearest to your address.";
-  el.style.color = q.state === "pincheck" ? "#a33" : "";
+  const q = deliveryQuote(cartTotal()), st = pinState();
+  el.textContent = st === "missing" ? "" : q.state === "confirm" ? "Outside Bhagalpur we'll confirm the delivery charge with you on WhatsApp before dispatching. You pay nothing until you agree."
+    : q.amount === 0 ? "Free delivery on this order." : `Delivery to this PIN code: ${money(q.amount)}.`;
 }
 function deliveryText(o) {
   if (o.subtotal === undefined) return "";
@@ -1405,6 +1386,10 @@ function brandHeroHTML() {
       </div>
     </section>`;
 }
+function bestHTML() {              // the "Best sellers" row: designs customers order most (the sheet decides which)
+  const list = BEST.map(findProduct).filter(Boolean).slice(0, 8);
+  return list.length ? `<h2 class="section-title">Best sellers</h2><div class="best-row">${list.map(cardHTML).join("")}</div>` : "";
+}
 function renderHome() {
   const cats = ["all", ...new Set(CATALOG.map(p => p.category))];
   const live = liveSlides();
@@ -1417,6 +1402,7 @@ function renderHome() {
         <div><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 7l8 6 8-6"/></svg><span><b>Confirmed personally</b>On email and WhatsApp, every order</span></div>
         <div><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 10h18M7 15h3"/></svg><span><b>Pay your way</b>UPI (Google Pay, PhonePe, Paytm)${CONFIG.codEnabled ? " or cash on delivery in Bhagalpur" : ""}</span></div>
       </div>
+      ${bestHTML()}
       <h2 class="section-title">Shop by category</h2>
       ${categoryTilesHTML()}
     </div>
@@ -1448,6 +1434,66 @@ const WISH_KEY = "mg-wish";
 let WISH = [];
 try { const a = JSON.parse(localStorage.getItem(WISH_KEY)); if (Array.isArray(a)) WISH = a.filter(x => typeof x === "string" && x).slice(0, 200); } catch {}
 function wishSave() { try { localStorage.setItem(WISH_KEY, JSON.stringify(WISH)); } catch {} }
+/* Wishlist on every phone: once a customer types their mobile number on the Wishlist page, the saved hearts are kept in the sheet under that number.
+   Nothing here runs for a customer who never does that, and it never waits in front of anything else (all of it happens quietly in the background). */
+const WISH_PHONE_KEY = "mg-wish-phone", WISH_T_KEY = "mg-wish-t";
+let WISH_PHONE = "", WISH_T = 0, wishTimer = 0, wishBusy = false;
+try { WISH_PHONE = (localStorage.getItem(WISH_PHONE_KEY) || "").replace(/\D/g, "").slice(-10); WISH_T = Number(localStorage.getItem(WISH_T_KEY)) || 0; } catch {}
+if (WISH_PHONE.length !== 10) WISH_PHONE = "";
+function wishStamp(t) { WISH_T = t; try { localStorage.setItem(WISH_T_KEY, String(t)); } catch {} }
+async function wishCall(body) {
+  if (!SHEET_MODE) return null;
+  try {
+    const r = await fetch(CONFIG.sheetApiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "wish", phone: WISH_PHONE, ...body }) });
+    const j = await r.json();
+    return j && j.ok ? j : null;
+  } catch { return null; }
+}
+function wishAdopt(j) {                 // take the list from the sheet (another phone changed it)
+  WISH = (Array.isArray(j.list) ? j.list : []).filter(x => typeof x === "string" && x).slice(0, 200);
+  wishStamp(Number(j.t) || Date.now()); wishSave(); wishPaint();
+  if (location.hash === "#/wishlist") renderWishlist();
+}
+function wishPushSoon() {
+  if (!WISH_PHONE) return;
+  clearTimeout(wishTimer);
+  wishTimer = setTimeout(async () => {
+    const t = WISH_T, j = await wishCall({ list: WISH, t });
+    if (j && j.stale && WISH_T === t) wishAdopt(j);
+  }, 1500);
+}
+async function wishPull() {             // quietly, after the page is up: bring in hearts saved on another phone
+  if (!WISH_PHONE || wishBusy) return;
+  wishBusy = true;
+  try {
+    const t0 = WISH_T, j = await wishCall({});
+    if (!j || WISH_T !== t0) return;      // failed, or the customer tapped a heart meanwhile
+    if ((Number(j.t) || 0) > WISH_T) wishAdopt(j);
+    else if (WISH_T > (Number(j.t) || 0)) wishPushSoon();
+  } finally { wishBusy = false; }
+}
+async function wishLink(raw) {
+  const phone = String(raw || "").replace(/\D/g, "").slice(-10);
+  if (phone.length !== 10) { toast("Please enter your 10-digit mobile number", 2600); return; }
+  const btn = $("#wish-form button"); if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+  WISH_PHONE = phone;
+  const j = await wishCall({ list: WISH, t: Date.now(), merge: true });
+  if (!j) { WISH_PHONE = ""; toast("Could not connect just now. Please try again in a moment.", 3000); if (btn) { btn.disabled = false; btn.textContent = "Sync my wishlist"; } return; }
+  try { localStorage.setItem(WISH_PHONE_KEY, phone); } catch {}
+  wishAdopt(j);
+  toast(WISH.length ? "Done. Your " + WISH.length + " saved piece" + (WISH.length > 1 ? "s" : "") + " will show on every phone with this number" : "Done. Hearts you save will show on every phone with this number", 3200);
+  renderWishlist();
+}
+function wishUnlink() {
+  WISH_PHONE = ""; try { localStorage.removeItem(WISH_PHONE_KEY); } catch {}
+  toast("Stopped syncing on this phone"); renderWishlist();
+}
+function wishSyncHTML() {
+  if (!SHEET_MODE) return "";
+  if (WISH_PHONE) return `<div class="wish-sync"><p>✓ Synced with <b>${esc(WISH_PHONE.slice(0, 2) + "XXXXX" + WISH_PHONE.slice(-3))}</b>. Open this site on another phone, enter the same number here, and your hearts are there too.</p><button type="button" class="linkbtn" data-wish-unlink>Stop syncing on this phone</button></div>`;
+  let last = ""; try { last = String((getOrders()[0] || {}).phone || "").replace(/\D/g, "").slice(-10); } catch {}
+  return `<div class="wish-sync"><p>Use another phone too? Enter your mobile number and your wishlist follows you.</p><form id="wish-form"><input id="wish-phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="10-digit mobile number" value="${esc(last)}" aria-label="Your mobile number"><button class="btn" type="submit">Sync my wishlist</button></form><p class="small">Only the saved designs are kept, nothing else. Anyone who types your number can see them, so use your own.</p></div>`;
+}
 const isWished = (id) => WISH.includes(id);
 const wishProducts = () => WISH.map(findProduct).filter(Boolean);
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.2 5 6.6 5c2 0 3.6 1.1 5.4 3.3C13.8 6.1 15.4 5 17.4 5c3.4 0 5.4 3.4 4.1 6.7C19.5 16.4 12 21 12 21z"/></svg>';
@@ -1468,7 +1514,7 @@ function wishPaint() {                   // the number in the header and every h
 function wishToggle(id) {
   const i = WISH.indexOf(id);
   if (i >= 0) WISH.splice(i, 1); else WISH.unshift(id);
-  wishSave(); wishPaint();
+  wishStamp(Date.now()); wishSave(); wishPaint(); wishPushSoon();
   toast(i >= 0 ? "Removed from your wishlist" : "Saved to your wishlist");
   if (location.hash === "#/wishlist") renderWishlist();         // the saved page drops the piece straight away
 }
@@ -1483,10 +1529,12 @@ function renderWishlist() {
     <div class="container">
       ${backLink(lastShopHash, "Continue shopping")}
       <h2 class="section-title">Your Wishlist</h2>
+      ${wishSyncHTML()}
       ${list.length
-        ? `<p class="hint" style="text-align:center;margin:-14px 0 26px">Saved on this phone. Tap the heart again to remove a piece.</p><div class="grid">${list.map(cardHTML).join("")}</div>`
+        ? `<p class="hint" style="text-align:center;margin:-14px 0 26px">${WISH_PHONE ? "Saved to your number." : "Saved on this phone."} Tap the heart again to remove a piece.</p><div class="grid">${list.map(cardHTML).join("")}</div>`
         : `<div class="wish-empty"><h2>Nothing saved yet</h2><p>Tap the heart on any piece to keep it here for later.</p><a class="btn" href="#/">Browse jewellery</a></div>`}
     </div>`;
+  if (WISH_PHONE) wishPull();
 }
 
 /* ---------- Header links: Shop all, the categories, Orders ---------- */
@@ -1858,6 +1906,22 @@ function renderCart() {
     </div>`;
 }
 
+const INDIAN_STATES = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"];
+/* "Save this information for next time": kept in this phone's own storage only, never sent anywhere except with an order */
+const DETAILS_KEY = CONFIG.cartKey + " details", DETAIL_IDS = { name: "f-name", last: "f-last", phone: "f-phone", email: "f-email", street: "f-street", building: "f-building", city: "f-city", state: "f-state", pin: "f-pin" };
+function savedDetails() { try { const d = JSON.parse(localStorage.getItem(DETAILS_KEY)); return d && typeof d === "object" ? d : null; } catch { return null; } }
+function prefillCheckout() {
+  const d = savedDetails(); if (!d) return;
+  Object.entries(DETAIL_IDS).forEach(([k, id]) => { const el = $("#" + id); if (el && typeof d[k] === "string" && d[k]) { el.value = d[k]; if (el.tagName === "SELECT" && el.value !== d[k]) el.selectedIndex = [...el.options].findIndex(o => o.text === "Bihar"); } });
+  const c = $("#f-save"); if (c) c.checked = true;
+  refreshTotals(); updateAreaHint();
+}
+function flagBad(ids, msg) {
+  document.querySelectorAll(".fl.bad").forEach(x => x.classList.remove("bad"));
+  ids.forEach(id => { const el = $("#" + id), box = el && el.closest(".fl"); if (box) box.classList.add("bad"); });
+  const first = ids.length && $("#" + ids[0]); if (first) first.focus();
+  $("#form-error").textContent = msg;
+}
 function renderCheckout() {
   const items = cartDetailed();
   if (!items.length) { location.hash = "#/cart"; return; }
@@ -1867,35 +1931,26 @@ function renderCheckout() {
       <h2 class="section-title">Checkout</h2>
       <div class="cart-wrap">
         <form id="checkout-form" class="form-card" novalidate>
-          <label for="f-name">Name *</label>
-          <input id="f-name" name="name" required autocomplete="name">
-          <label for="f-email">Email *</label>
-          <input id="f-email" name="email" type="email" required autocomplete="email">
-          <label for="f-phone">Phone *</label>
-          <input id="f-phone" name="phone" type="tel" required autocomplete="tel">
-          <label for="f-area">Your nearest chowk / area *</label>
-          <select id="f-area" name="area" required>
-            <option value="">Select your area</option>
-            <optgroup label="Bhagalpur chowks and roads (${money(CONFIG.nearAreaFee)} for PIN ${CONFIG.nearAreaPins.join(" / ")})">
-              ${DELIVERY_AREAS.map(a => `<option value="near:${esc(a)}">${esc(a)}</option>`).join("")}
-            </optgroup>
-            <option value="${AREA_OTHER}">Other area in Bhagalpur (${money(CONFIG.otherBhagalpurFee)} delivery)</option>
-            <option value="${AREA_OUT}">Outside Bhagalpur</option>
-          </select>
-          <p class="hint" id="area-hint" style="margin:6px 0 0">Your delivery charge depends on this. Choose the chowk nearest to your address.</p>
-          ${String(CONFIG.whatsappNumber || "").replace(/\D/g, "") ? `<p class="hint" style="margin:4px 0 0">Not sure about your area? <a id="area-wa" target="_blank" rel="noopener" style="color:var(--clay);text-decoration:underline;font-weight:600" href="#">Ask us on WhatsApp</a></p>` : ""}
-          <label for="f-building">Flat / floor / building *</label>
-          <input id="f-building" name="building" required autocomplete="address-line1" placeholder="e.g. Flat 3B, 2nd floor, Shanti Apartments">
-          <label for="f-street">Street / locality / area *</label>
-          <input id="f-street" name="street" required autocomplete="address-line2" placeholder="e.g. Station Road, Mojahidpur">
-          <label for="f-city">City *</label>
-          <input id="f-city" name="city" required autocomplete="address-level2" placeholder="e.g. Bhagalpur">
-          <label for="f-landmark">Nearest landmark (recommended)</label>
-          <input id="f-landmark" name="landmark" autocomplete="off" placeholder="e.g. Near Barari Ghat, opposite SBI bank">
-          <label for="f-pin">PIN code *</label>
-          <input id="f-pin" name="pin" inputmode="numeric" maxlength="6" required autocomplete="postal-code" placeholder="6 digits">
+          <h3 class="fs-title">Contact</h3>
+          <div class="fl"><input id="f-phone" name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder=" " maxlength="17"><label for="f-phone">Mobile number</label></div>
+          <div class="fl"><input id="f-email" name="email" type="email" required autocomplete="email" placeholder=" "><label for="f-email">Email</label></div>
+          <h3 class="fs-title">Delivery</h3>
+          <div class="fl fl-sel"><select id="f-country" disabled aria-label="Country/Region"><option>India</option></select><label for="f-country">Country/Region</label></div>
+          <div class="fl-two">
+            <div class="fl"><input id="f-name" name="name" required autocomplete="given-name" placeholder=" "><label for="f-name">First name</label></div>
+            <div class="fl"><input id="f-last" name="last" autocomplete="family-name" placeholder=" "><label for="f-last">Last name</label></div>
+          </div>
+          <div class="fl"><input id="f-street" name="street" required autocomplete="address-line1" placeholder=" "><label for="f-street">Address</label></div>
+          <div class="fl"><input id="f-building" name="building" autocomplete="address-line2" placeholder=" "><label for="f-building">Apartment, landmark, etc. (optional)</label></div>
+          <div class="fl-three">
+            <div class="fl fl-city"><input id="f-city" name="city" required autocomplete="address-level2" placeholder=" "><label for="f-city">City</label></div>
+            <div class="fl fl-sel"><select id="f-state" name="state" autocomplete="address-level1">${INDIAN_STATES.map(x => `<option${x === "Bihar" ? " selected" : ""}>${esc(x)}</option>`).join("")}</select><label for="f-state">State</label></div>
+            <div class="fl"><input id="f-pin" name="pin" inputmode="numeric" maxlength="6" required autocomplete="postal-code" placeholder=" "><label for="f-pin">PIN code</label></div>
+          </div>
+          <p class="hint" id="area-hint" role="status" aria-live="polite" style="margin:-2px 0 10px;min-height:1.2em"></p>
+          <label class="chk"><input type="checkbox" id="f-save" name="save"><span>Save this information for next time <small>(kept on this phone only)</small></span></label>
           ${offerBoxHTML()}
-          <label>Payment *</label>
+          <h3 class="fs-title">Payment</h3>
           <div class="pay-options" id="pay-options">
             <label class="pay-opt"><input type="radio" name="payment" value="upi" checked><span><b>Pay online with UPI</b><small>Pay right after you place the order, in any UPI app</small></span></label>
             ${CONFIG.codEnabled ? `<label class="pay-opt" id="cod-opt"><input type="radio" name="payment" value="cod"><span><b>Cash on delivery</b><small id="cod-note">Pay in cash when your order arrives (Bhagalpur only)</small></span></label>` : ""}
@@ -1913,7 +1968,7 @@ function renderCheckout() {
         </div>
       </div>
     </div>`;
-  updateAreaWa();
+  prefillCheckout();
   paintCodeState();
   window.scrollTo(0, 0);
 }
@@ -1961,7 +2016,7 @@ function renderSuccess(order) {
 }
 function renderAbout() {
   const wa = String(CONFIG.whatsappNumber || "").replace(/\D/g, "");
-  const delivery = `${deliveryTimeText()} The delivery charge in Bhagalpur is ${money(CONFIG.nearAreaFee)} for these chowks and roads when your PIN code is ${nearPinsText()}: ${DELIVERY_AREAS.join(", ")}. For any other area or PIN code in Bhagalpur it is ${money(CONFIG.otherBhagalpurFee)}${CONFIG.freeDeliveryAbove ? `, and delivery in Bhagalpur is free on orders of ${money(CONFIG.freeDeliveryAbove)} or more` : ""}. ${CONFIG.outsideFee > 0 ? `Outside Bhagalpur the delivery charge is ${money(CONFIG.outsideFee)}.` : "Outside Bhagalpur we'll confirm the delivery charge with you on WhatsApp before dispatching, and you pay nothing until you agree."} You'll see your delivery charge at checkout before you place your order.`;
+  const delivery = `${deliveryTimeText()} The delivery charge in Bhagalpur is ${money(CONFIG.nearAreaFee)} for PIN codes ${nearPinsText()}. For any other PIN code in Bhagalpur it is ${money(CONFIG.otherBhagalpurFee)}${CONFIG.freeDeliveryAbove ? `, and delivery in Bhagalpur is free on orders of ${money(CONFIG.freeDeliveryAbove)} or more` : ""}. ${CONFIG.outsideFee > 0 ? `Outside Bhagalpur the delivery charge is ${money(CONFIG.outsideFee)}.` : "Outside Bhagalpur we'll confirm the delivery charge with you on WhatsApp before dispatching, and you pay nothing until you agree."} You'll see your delivery charge at checkout before you place your order.`;
   app.innerHTML = `
     <div class="container">
       <h2 class="section-title">About &amp; Policies</h2>
@@ -1982,26 +2037,28 @@ async function submitOrder(form) {
   err.textContent = "";
   const data = Object.fromEntries(new FormData(form).entries());
   const v = (k) => String(data[k] || "").trim();
-  if (!v("name") || !v("email") || !v("phone") || !v("building") || !v("street") || !v("city")) {
-    err.textContent = "Please fill in all required fields."; return;
-  }
-  if (!/^\S+@\S+\.\S+$/.test(v("email"))) { err.textContent = "Please enter a valid email address."; return; }
-  if (!/^\d{6}$/.test(v("pin"))) { err.textContent = "Please enter a valid 6-digit PIN code."; return; }
+  const fullName = (v("name") + " " + v("last")).trim(), phoneDigits = v("phone").replace(/\D/g, "").slice(-10);
+  const missing = [["phone", "f-phone"], ["email", "f-email"], ["name", "f-name"], ["street", "f-street"], ["city", "f-city"], ["pin", "f-pin"]].filter(([k]) => !v(k)).map(x => x[1]);
+  if (missing.length) { flagBad(missing, "Please fill in the highlighted fields."); return; }
+  if (phoneDigits.length !== 10) { flagBad(["f-phone"], "Please enter your 10-digit mobile number."); return; }
+  if (!/^\S+@\S+\.\S+$/.test(v("email"))) { flagBad(["f-email"], "Please enter a valid email address."); return; }
+  if (!/^\d{6}$/.test(v("pin"))) { flagBad(["f-pin"], "Please enter a valid 6-digit PIN code."); return; }
+  document.querySelectorAll(".fl.bad").forEach(x => x.classList.remove("bad"));
   const quote = deliveryQuote(cartTotal());
   const payment = v("payment") === "cod" && CONFIG.codEnabled ? "cod" : "upi";
-  if (payment === "cod" && (areaZone() === "outside" || quote.state === "pincheck")) { err.textContent = "Cash on delivery is available only for addresses in Bhagalpur. Please choose UPI."; return; }
-  if (quote.state === "choose") { err.textContent = "Please choose your nearest chowk / area so we can show your delivery charge."; return; }
-  if (quote.state === "pincheck") { err.textContent = "That PIN code isn't a Bhagalpur PIN code. Please check it, or choose \"Outside Bhagalpur\" as your area."; return; }
+  if (payment === "cod" && pinState() === "elsewhere") { err.textContent = "Cash on delivery is available only for addresses in Bhagalpur. Please choose UPI."; return; }
+  const saveInfo = !!(form.querySelector("#f-save") || {}).checked;
+  const details = { name: v("name"), last: v("last"), phone: phoneDigits, email: v("email"), street: v("street"), building: v("building"), city: v("city"), state: v("state"), pin: v("pin") };
   const items = cartDetailed();
-  const fullAddress = (id) => `${v("building")}, ${v("street")}, ${v("city")} - ${v("pin")}` + ` (Nearest area: ${areaLabel()}${v("landmark") ? `; Landmark: ${v("landmark")}` : ""})`;
+  const fullAddress = () => [v("building"), v("street"), v("city"), v("state")].filter(Boolean).join(", ") + " - " + v("pin");
   const lineText = (i) => `${variantName(i.product, i.variant)} [${i.product.id}] × ${i.qty} = ${money(i.variant.price * i.qty)}`;
   const formspreePayload = (orderId, order) => ({
     store: CONFIG.storeName,
     order_id: orderId,
-    name: v("name"), email: v("email"), phone: v("phone"),
+    name: fullName, email: v("email"), phone: phoneDigits,
     address: order.address,
-    flat_floor_building: v("building"), street_locality: v("street"), city: v("city"),
-    nearest_landmark: v("landmark") || "not given", pin_code: v("pin"), notes: v("notes"),
+    apartment_landmark: v("building"), address_line: v("street"), city: v("city"), state: v("state"),
+    pin_code: v("pin"), notes: v("notes"),
     order: items.map(lineText).join("\n"),
     items: JSON.stringify(items.map(i => ({ sku: i.id, name: variantName(i.product, i.variant), price: i.variant.price, qty: i.qty }))),
     subtotal: money(order.subtotal),
@@ -2012,6 +2069,7 @@ async function submitOrder(form) {
   const finish = (order) => {
     saveCart([]);
     saveOrder(order);
+    try { if (saveInfo) localStorage.setItem(DETAILS_KEY, JSON.stringify(details)); else localStorage.removeItem(DETAILS_KEY); } catch {}
     renderSuccess(order);
     clearTimeout(successTimer);
     if (order.payment === "cod" || order.delivery === null) successTimer = setTimeout(() => { location.hash = "#/"; }, CONFIG.redirectSeconds * 1000);   // stay on the page while the customer pays
@@ -2024,12 +2082,12 @@ async function submitOrder(form) {
 
   /* ----- With the Google Sheet: the sheet checks stock + prices, reduces stock, saves the order and sends the emails ----- */
   if (SHEET_MODE) {
-    const sig = JSON.stringify([items.map(i => [i.id, i.qty]), v("email"), v("phone"), areaValue(), v("pin"), APPLIED]);
+    const sig = JSON.stringify([items.map(i => [i.id, i.qty]), v("email"), phoneDigits, v("state"), v("pin"), APPLIED]);
     if (!lastAttempt || lastAttempt.sig !== sig) lastAttempt = { sig, id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };   // same id on a retry = never a double order
     const body = {
       action: "order", requestId: lastAttempt.id,
-      customer: { name: v("name"), email: v("email"), phone: v("phone"), building: v("building"), street: v("street"), city: v("city"), landmark: v("landmark"), pin: v("pin"), notes: v("notes") },
-      area: areaValue(), payment,
+      customer: { name: fullName, email: v("email"), phone: phoneDigits, building: v("building"), street: v("street"), city: v("city"), state: v("state"), pin: v("pin"), notes: v("notes") },
+      payment,
       items: items.map(i => ({ sku: i.id, qty: i.qty })),
       expectedSubtotal: cartTotal(), expectedDelivery: quote.amount, deviceId: deviceId()
     };
@@ -2067,8 +2125,8 @@ async function submitOrder(form) {
     (res.stock || []).forEach(s => { const f = findVariant(s.sku); if (f) { f.variant.stock = s.stock; finishProduct(f.product); } });
     saveCatalogCache();
     const order = {
-      id: res.orderId, date: new Date().toISOString(), name: v("name"), address: res.address,
-      phone: v("phone"), zone: areaZone(), discount: res.discount || 0, code: res.offerCode || "",
+      id: res.orderId, date: new Date().toISOString(), name: fullName, address: res.address,
+      phone: phoneDigits, zone: areaZone(), discount: res.discount || 0, code: res.offerCode || "",
       subtotal: res.subtotal, delivery: res.delivery, totalNum: res.total, total: money(res.total), payment: res.payment === "Cash on delivery" ? "cod" : "upi",
       lines: res.lines.map(l => ({ name: l.name + (l.colour ? " – " + l.colour : ""), qty: l.qty, amount: money(l.amount) }))
     };
@@ -2082,7 +2140,7 @@ async function submitOrder(form) {
   /* ----- Old way (no sheet): order goes to Formspree ----- */
   const orderId = "MG" + Date.now().toString(36).toUpperCase().slice(-6);
   const order = {
-    id: orderId, date: new Date().toISOString(), name: v("name"), address: fullAddress(),
+    id: orderId, date: new Date().toISOString(), name: fullName, address: fullAddress(),
     subtotal: cartTotal(), delivery: quote.amount, totalNum: grandTotal(), total: money(grandTotal()), payment,
     lines: items.map(i => ({ name: variantName(i.product, i.variant), qty: i.qty, amount: money(i.variant.price * i.qty) }))
   };
@@ -2105,6 +2163,7 @@ let catalogLoaded = false, catalogLoading = false;
 function applyFeed(feed, fromCache) {
   CATALOG = buildCatalog(feed.products || []);
   SLIDES = Array.isArray(feed.slides) ? feed.slides : [];
+  BEST = Array.isArray(feed.best) ? feed.best.filter(x => typeof x === "string" && x).slice(0, 8) : [];
   if (!fromCache) wishPrune();
   REVIEWS = feed.reviews && Array.isArray(feed.reviews.list) ? feed.reviews : { count: 0, avg: 0, list: [] };
   if (!fromCache) {                       // the offer is only trusted when it arrives live from the sheet
@@ -2117,14 +2176,13 @@ function applyFeed(feed, fromCache) {
   if (Array.isArray(s.nearAreaPins) && s.nearAreaPins.length) CONFIG.nearAreaPins = s.nearAreaPins.flatMap(x => { x = String(x).trim(); return /^\d+$/.test(x) && x.length > 6 && x.length % 6 === 0 ? x.match(/\d{6}/g) : [x]; });
   if (typeof s.cod === "boolean") CONFIG.codEnabled = s.cod;
   ["cancelLocalHrs", "cancelOutsideHrs"].forEach(k => { if (s[k] !== undefined && s[k] !== null && s[k] !== "" && Number.isFinite(Number(s[k])) && Number(s[k]) >= 0) CONFIG[k] = Number(s[k]); });
-  if (Array.isArray(feed.areas) && feed.areas.length) DELIVERY_AREAS.splice(0, DELIVERY_AREAS.length, ...feed.areas);
   catalogLoaded = true;
   paintNavLinks(); wishPaint();
 }
 function catalogAsFeed() {
   const rows = [];
   CATALOG.forEach(p => p.variants.forEach(v => rows.push({ sku: v.sku, code: p.id, name: p.name, category: p.category, colour: v.colour, price: v.price, stock: v.stock, photo: v.photo, description: p.description })));
-  return { ok: true, products: rows, settings: { nearAreaFee: CONFIG.nearAreaFee, otherBhagalpurFee: CONFIG.otherBhagalpurFee, outsideFee: CONFIG.outsideFee, freeDeliveryAbove: CONFIG.freeDeliveryAbove, bhagalpurPinPrefixes: CONFIG.bhagalpurPinPrefixes, nearAreaPins: CONFIG.nearAreaPins, cod: CONFIG.codEnabled, cancelLocalHrs: CONFIG.cancelLocalHrs, cancelOutsideHrs: CONFIG.cancelOutsideHrs }, areas: DELIVERY_AREAS.slice(), reviews: REVIEWS, slides: SLIDES };
+  return { ok: true, products: rows, settings: { nearAreaFee: CONFIG.nearAreaFee, otherBhagalpurFee: CONFIG.otherBhagalpurFee, outsideFee: CONFIG.outsideFee, freeDeliveryAbove: CONFIG.freeDeliveryAbove, bhagalpurPinPrefixes: CONFIG.bhagalpurPinPrefixes, nearAreaPins: CONFIG.nearAreaPins, cod: CONFIG.codEnabled, cancelLocalHrs: CONFIG.cancelLocalHrs, cancelOutsideHrs: CONFIG.cancelOutsideHrs }, reviews: REVIEWS, slides: SLIDES, best: BEST.slice() };
 }
 function saveCatalogCache() {
   if (!SHEET_MODE || !CATALOG.length) return;
@@ -2162,7 +2220,7 @@ function renderCatalogWait() {
 }
 
 /* ---------- Owner Admin page (#/admin): products, stock and orders, no need to open the sheet ---------- */
-const ADM = { photos: [], slPhotos: [], slides: [], pw: "", loaded: false, tab: "orders", filter: "active", q: "", products: [], orders: [], err: "", timers: {}, sel: new Set(), busy: "" };
+const ADM = { best: [], photos: [], slPhotos: [], slides: [], pw: "", loaded: false, tab: "orders", filter: "active", q: "", products: [], orders: [], err: "", timers: {}, sel: new Set(), busy: "" };
 try { ADM.pw = sessionStorage.getItem("mg-admin") || ""; } catch {}
 const ADM_NEXT = { New: ["Confirmed", "Cancelled"], Confirmed: ["Paid", "Shipped", "Cancelled"], Paid: ["Shipped", "Cancelled"], Shipped: ["Delivered", "Cancelled"], Delivered: [], Cancelled: [] };
 const ADM_BULK = { Confirmed: ["New"], Shipped: ["Confirmed", "Paid"], Delivered: ["Shipped"] };      // which orders each bulk button can move (same rule as the server)
@@ -2255,7 +2313,7 @@ async function admLoad(quiet) {
     if (quiet) { toast(ADM.err); return false; }
     renderAdmin(); return false;
   }
-  ADM.products = r.products; ADM.orders = r.orders; ADM.emailsLeft = r.emailsLeft; ADM.reviews = r.reviews || []; ADM.slides = r.slides || []; ADM.offer = r.offer || null; ADM.loaded = true; ADM.err = ""; waPrune();
+  ADM.products = r.products; ADM.orders = r.orders; ADM.emailsLeft = r.emailsLeft; ADM.reviews = r.reviews || []; ADM.slides = r.slides || []; ADM.best = Array.isArray(r.best) ? r.best : []; ADM.offer = r.offer || null; ADM.loaded = true; ADM.err = ""; waPrune();
   try { sessionStorage.setItem("mg-admin", ADM.pw); } catch {}
   if (quiet) { admPaint(); return true; }
   renderAdmin(); return true;
@@ -2427,7 +2485,16 @@ function admProductsHTML() {
   const q = ADM.q.trim().toLowerCase();
   const list = ADM.products.filter(p => !q || (p.name + " " + p.code + " " + p.colour + " " + p.category).toLowerCase().includes(q));
   return `<div class="adm-bar"><input type="search" id="adm-q" placeholder="Search products…" value="${esc(ADM.q)}"><button class="btn" data-a="add">+ Add product</button></div>` +
+    `<div class="adm-bestnote">${admBestNote()}</div>` +
     (list.length ? list.map(admProductRow).join("") : `<div class="empty">No products found.</div>`);
+}
+function admBestNote() {
+  const nb = (ADM.best || []).length;
+  return nb ? `<b>Best sellers row: your ${nb} pick${nb > 1 ? "s" : ""}</b> (up to 8). Tap ★ on a product to add or remove it. <button type="button" class="adm-btn" data-a="bestauto">Back to automatic</button>` : `<b>Best sellers row: automatic.</b> Tap ☆ Best seller on any product to choose them yourself (up to 8).`;
+}
+function admBestPaint() {              // only the stars and the note change: the long product list is not rebuilt
+  const note = document.querySelector(".adm-bestnote"); if (note) note.innerHTML = admBestNote();
+  document.querySelectorAll(".adm-star").forEach(b => { const on = (ADM.best || []).includes(b.dataset.code); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "★ Best seller" : "☆ Best seller"; });
 }
 function admProductRow(p) {
   return `<div class="adm-prod" data-row="${p.row}">
@@ -2435,8 +2502,18 @@ function admProductRow(p) {
     <div class="adm-pinfo"><b>${esc(p.name)}</b>${p.colour ? ` <span class="adm-sub">(${esc(p.colour)})</span>` : ""}
       <div class="adm-sub">${esc(p.code)} · ${esc(p.category)} · ${money(p.price)}${p.visible ? "" : ' · <span class="adm-hidden">Hidden</span>'}</div></div>
     <div class="adm-stock"><button data-a="stock" data-row="${p.row}" data-d="-1" aria-label="Less">−</button><b class="${p.stock < 1 ? "out" : ""}" id="stk-${p.row}">${p.stock}</b><button data-a="stock" data-row="${p.row}" data-d="1" aria-label="More">+</button></div>
-    <div class="adm-pb"><button class="adm-btn" data-a="edit" data-row="${p.row}">Edit</button><button class="adm-btn danger" data-a="del" data-row="${p.row}">Delete</button></div>
+    <div class="adm-pb"><button class="adm-btn adm-star${(ADM.best || []).includes(p.code) ? " on" : ""}" data-a="best" data-code="${esc(p.code)}" aria-pressed="${(ADM.best || []).includes(p.code)}">${(ADM.best || []).includes(p.code) ? "★ Best seller" : "☆ Best seller"}</button><button class="adm-btn" data-a="edit" data-row="${p.row}">Edit</button><button class="adm-btn danger" data-a="del" data-row="${p.row}">Delete</button></div>
   </div>`;
+}
+async function admBest(code, on, clear) {
+  const was = (ADM.best || []).slice();
+  if (clear) ADM.best = []; else if (on) ADM.best = [...was, code]; else ADM.best = was.filter(c => c !== code);
+  admBestPaint();
+  const r = await admCall(clear ? { op: "setBest", clear: true } : { op: "setBest", code, on });
+  if (!r.ok) { ADM.best = was; admBestPaint(); toast(admError(r.error, r.message), 3500); return; }
+  ADM.best = r.best;
+  admBestPaint();
+  toast(clear ? "Back to automatic" : on ? "Added to Best sellers" : "Removed from Best sellers");
 }
 function admStock(row, d) {
   const p = ADM.products.find(x => x.row === row); if (!p) return;
@@ -2759,6 +2836,8 @@ document.addEventListener("click", (e) => {
   else if (k === "refresh") { toast("Refreshing…"); ADM.sel.clear(); admLoad(true); }
   else if (k === "logout") admLogout();
   else if (k === "stock") admStock(Number(a.dataset.row), Number(a.dataset.d));
+  else if (k === "best") { const c = a.dataset.code; admBest(c, !(ADM.best || []).includes(c)); }
+  else if (k === "bestauto") admBest("", false, true);
   else if (k === "add") admForm(null);
   else if (k === "edit") admForm(ADM.products.find(x => x.row === Number(a.dataset.row)));
   else if (k === "del") admDelete(Number(a.dataset.row));
@@ -3417,6 +3496,7 @@ document.addEventListener("click", (e) => {
 
   const cat = t.closest("[data-cat]");
   if (cat) { e.preventDefault(); showCategory(cat.dataset.cat); return; }
+  if (t.closest("[data-wish-unlink]")) { wishUnlink(); return; }
   const wishBtn = t.closest("[data-wish]");
   if (wishBtn) { e.preventDefault(); e.stopPropagation(); wishToggle(wishBtn.dataset.wish); return; }
   if (t.closest("[data-search]")) { goSearch(); return; }
@@ -3436,22 +3516,28 @@ document.addEventListener("click", (e) => {
 });
 
 document.addEventListener("input", (e) => {
-  if (e.target.id === "f-pin") { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); refreshTotals(); updateAreaHint(); }   // digits only
-  if (["f-building", "f-street", "f-city", "f-landmark", "f-pin"].includes(e.target.id)) updateAreaWa();
+  const fl = e.target.closest && e.target.closest(".fl.bad"); if (fl) fl.classList.remove("bad");
+  if (e.target.form && e.target.form.id === "checkout-form") { const fe = $("#form-error"); if (fe && fe.textContent) fe.textContent = ""; }       // the red message goes away as soon as they start fixing it
+  if (e.target.id === "f-pin") {
+    e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);       // digits only
+    if (pinState() === "bhagalpur") {                                       // a Bhagalpur PIN fills in the city and state by itself (only if still empty / unchanged)
+      const city = $("#f-city"), st = $("#f-state");
+      if (city && !city.value.trim()) city.value = "Bhagalpur";
+      if (st && st.value !== "Bihar") st.value = "Bihar";
+    }
+    refreshTotals(); updateAreaHint();
+  }
+  if (e.target.id === "f-phone") e.target.value = e.target.value.replace(/[^\d+\s-]/g, "");
   if (e.target.id === "search") { searchTerm = e.target.value; $("#grid-wrap").innerHTML = gridHTML(); }
 });
 document.addEventListener("change", (e) => {
-  if (e.target.id === "f-area") {
-    const city = $("#f-city");
-    if (city && !city.value.trim() && areaZone() !== "outside" && areaZone() !== "none") city.value = "Bhagalpur";
-    refreshTotals(); updateAreaHint(); updateAreaWa();
-  }
   if (e.target.id === "sort") { sortMode = e.target.value; $("#grid-wrap").innerHTML = gridHTML(); }
 });
 
 document.addEventListener("submit", (e) => {
   if (e.target.id === "checkout-form") { e.preventDefault(); submitOrder(e.target); }
   if (e.target.id === "rv-form") { e.preventDefault(); submitReview(e.target); }
+  if (e.target.id === "wish-form") { e.preventDefault(); wishLink($("#wish-phone").value); }
   if (e.target.dataset && e.target.dataset.vp) { e.preventDefault(); verifyPhone(e.target); }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "f-code") { e.preventDefault(); if (!APPLIED) applyCodeFromInput(); } });
@@ -3497,6 +3583,7 @@ window.addEventListener("DOMContentLoaded", () => {
     const stat = STATIC_PAGES.some(k => h === "#/" + k);
     if (h === "#/" || h === "" || h.startsWith("#/cart") || h.startsWith("#shop") || stat) route(); else if (!cached) route(); else updateBadge();
     refreshOfferUI();
+    setTimeout(wishPull, 2500);
   });
 });
 </script>
