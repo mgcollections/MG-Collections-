@@ -6,6 +6,12 @@
 <title>MG Collections</title>
 <meta name="description" content="Jewellery collections that you love. Premium anti tarnish earrings and more.">
 <meta name="theme-color" content="#b5603a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MG Collections">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MG Collections">
 <meta property="og:title" content="MG Collections">
@@ -594,6 +600,9 @@ footer .logo{margin-bottom:8px}
 footer{text-align:left;padding:64px 20px 28px;border-top:3px double var(--gold)}
 .foot-grid{display:grid;grid-template-columns:1.4fr .9fr 1.35fr 1.3fr;gap:30px;padding:0}
 .foot-brand .logo{text-align:left;display:block;margin-bottom:10px}
+.app-get{margin-top:14px;background:transparent;border:1px solid #d9cdb9;color:#f0e6d6;border-radius:999px;min-height:40px;padding:0 20px;font:500 .8rem Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.app-get:hover{background:rgba(255,255,255,.1)}
+.foot-brand p.app-hint{font-family:Inter,system-ui,sans-serif;font-style:normal;font-size:.85rem;color:#d9cdb9;margin-top:10px;max-width:300px}
 .foot-brand p{color:#b9ad9b;max-width:320px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:1.2rem}
 footer h4{font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-soft);font-weight:600;margin-bottom:14px;font-family:'Inter',sans-serif}
 footer .foot-grid a{display:block;text-decoration:none;color:#d9cdb9;margin-bottom:9px;font-size:.88rem}
@@ -613,6 +622,7 @@ footer .foot-grid a:hover{color:#fff}
   .foot-grid{grid-template-columns:1fr 1fr;gap:30px}
   .foot-brand{grid-column:1/-1}
   .foot-brand .logo,.foot-brand p{text-align:center;margin-left:auto;margin-right:auto}
+  .foot-brand .app-get:not([hidden]){display:block;margin-left:auto;margin-right:auto}
   .section-title{margin:60px 0 28px}
 }
 @media(max-width:480px){
@@ -999,6 +1009,8 @@ footer .foot-grid a:hover{color:#fff}
       <svg class="foot-logo" viewBox="0 0 454.5 279.5" aria-hidden="true"><use href="#mg-lockup"/></svg>
       <span class="sr-only" id="footer-name"></span>
       <p id="footer-tag"></p>
+      <button type="button" class="app-get" id="app-get" hidden>Get our app</button>
+      <p class="app-hint" id="app-hint" hidden></p>
     </div>
     <div>
       <h4>Shop</h4>
@@ -3703,6 +3715,27 @@ window.addEventListener("DOMContentLoaded", () => {
     setTimeout(wishPull, 2500);
   });
 });
+
+/* ---------- Install as an app (Chrome "Install app", iPhone "Add to Home Screen") ---------- */
+(function appInstall() {
+  const btn = document.getElementById("app-get"), hint = document.getElementById("app-hint");
+  const installed = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch { return false; } };
+  let ev = null;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (btn && !installed()) {
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ev = e; btn.hidden = false; });
+    window.addEventListener("appinstalled", () => { btn.hidden = true; hint.hidden = true; ev = null; });
+    if (ios) btn.hidden = false;
+    btn.addEventListener("click", async () => {
+      if (ev) { try { ev.prompt(); await ev.userChoice; } catch {} ev = null; btn.hidden = true; return; }
+      hint.textContent = ios ? "On iPhone: tap the Share button at the bottom of Safari, then \u201cAdd to Home Screen\u201d." : "Open your browser menu and choose \u201cInstall app\u201d or \u201cAdd to Home screen\u201d.";
+      hint.hidden = false;
+    });
+  }
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    addEventListener("load", () => setTimeout(() => { navigator.serviceWorker.register("sw.js").catch(() => {}); }, 4000));   // after the page is ready, so it never slows the first view
+  }
+})();
 </script>
 
 <script>
