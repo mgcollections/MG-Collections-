@@ -833,7 +833,16 @@ footer .foot-grid a:hover{color:#fff}
 .sl-media img{flex:0 1 auto;width:auto;min-width:0;height:100%;aspect-ratio:auto 3/4;object-fit:contain;background:var(--sand) center/cover no-repeat}
 .sl-media.empty{flex:0 0 54%;max-width:none;align-items:center;justify-content:center;background:rgba(127,127,127,.12);background:color-mix(in srgb,var(--sl-fg,#fff) 9%,transparent)}
 /* "Full picture" slide: one picture is the whole banner, at its exact shape; the banner height follows it (set by slSize) */
-.sl-full{align-items:center;justify-content:center}
+.sl-full{align-items:center;justify-content:center;position:relative}
+.sl-ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;width:46%;padding:0 max(4%,68px);text-shadow:0 1px 12px var(--sl-bg,#3b2a20);pointer-events:none}
+.sl-ov-left{left:0;align-items:flex-start;text-align:left}
+.sl-ov-right{left:auto;right:0;align-items:flex-end;text-align:right}
+.sl-ov-center{left:27%;width:46%;align-items:center;text-align:center}
+.sl-ov .sl-eyebrow{font-size:clamp(.6rem,1vw,.8rem)}
+.sl-ov h2{margin:.25em 0 0;font-family:var(--hf,"Cormorant Garamond",Georgia,serif);font-weight:var(--hw,600);font-size:calc(clamp(1.1rem,3.6vw,4rem)*var(--hm,1));line-height:var(--hl,1);color:inherit;overflow-wrap:break-word}
+.sl-ov p{margin:.6em 0 0;font-size:clamp(.7rem,1.3vw,1.15rem);color:inherit;max-width:30em}
+.sl-ov .sl-cta{margin-top:clamp(8px,1.6vw,22px);min-height:clamp(26px,3.2vw,46px);padding:0 clamp(12px,2vw,28px);font-size:clamp(.58rem,.9vw,.78rem);text-shadow:none}
+@media(max-width:600px){.sl-ov .sl-eyebrow,.sl-ov p{display:none}.sl-ov{width:52%;padding:0 4%}.sl-ov-center{left:24%;width:52%}}
 .sl-full .sl-pic{display:block;width:100%;height:auto;max-height:min(80vh,760px);object-fit:contain;aspect-ratio:auto 2.6}
 .sl-mono{width:46%;max-width:300px;height:auto;--lg-ink:var(--sl-fg,#f2e8d5);--lg-gold:var(--sl-eb,#d9b873);opacity:.9}
 /* Admin: Banners tab */
@@ -866,7 +875,11 @@ footer .foot-grid a:hover{color:#fff}
 .adm-slp-p{flex:0 1 auto;max-width:62%;min-width:0;display:flex;gap:3px;align-items:center}
 .adm-slp-p img{flex:0 1 auto;width:auto;min-width:0;height:160px;aspect-ratio:auto 3/4;object-fit:contain;background:var(--sand) center/cover no-repeat}
 
-.adm-slp.full{display:block;min-height:0}
+.adm-slp.full{display:block;min-height:0;position:relative}
+.adm-slp .sl-ov h2{font-size:calc(1rem*var(--hm,1))}
+.adm-slp .sl-ov p{font-size:.62rem}
+.adm-slp .sl-ov .sl-cta{min-height:22px;padding:0 10px;font-size:.5rem;margin-top:6px}
+.adm-slp .sl-ov .sl-eyebrow{font-size:.5rem}
 .adm-slp.full img{display:block;width:100%;height:auto;max-height:260px;object-fit:contain}
 .adm-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .adm-seg label{display:block;position:relative;margin:0;cursor:pointer}
@@ -1684,10 +1697,10 @@ function liveSlides() {
       cat = items[0].category;
       if (!pics.length) pics = newestInStock(items, 3).map(prodPic).filter(Boolean);
     } else if (!pics.length) pics = newestInStock(CATALOG, 3).map(prodPic).filter(Boolean);
-    const full = s.layout === "full" && Array.isArray(s.photos) && s.photos.filter(Boolean).length > 0;
+    const full = /^full/.test(s.layout) && Array.isArray(s.photos) && s.photos.filter(Boolean).length > 0;
     if (full) pics = [s.photos.filter(Boolean)[0]];
     out.push({
-      layout: full ? "full" : "photo",
+      layout: full ? (SL_LAYOUTS.includes(s.layout) ? s.layout : "full") : "photo",
       theme: slThemeOk(s.theme) ? s.theme : "dark", font: SL_FONTS.includes(s.font) ? s.font : "elegant", eyebrow: s.eyebrow || "", headline: s.headline,
       msg: s.msg || "", cta: s.cta || "Shop now", href, cat, code: "", pics
     });
@@ -1696,10 +1709,12 @@ function liveSlides() {
 }
 function slideHTML(s, i, n) {
   const k = s.pics.length, th = slThemeAttrs(s.theme);
-  if (s.layout === "full") {                    // the owner's own banner picture is the whole slide
+  if (slFull(s.layout)) {                    // the owner's own banner picture is the whole slide (optionally with words on it)
     const go = s.href ? `href="${esc(s.href)}"` : `href="#/" data-cat="${esc(s.cat)}"`, src = s.pics[0];
     const set = `srcset="${esc(resolveSrc(sized(src, 1000)))} 1000w, ${esc(resolveSrc(sized(src, 2000)))} 2000w" sizes="100vw"`;
-    return `<a class="sl-slide sl-full ${th.cls}"${th.style} ${go} draggable="false" aria-label="${esc(`${s.headline}. Slide ${i + 1} of ${n}`)}">${imgTag(sized(src, 2000), s.headline, 'class="sl-pic" ' + set + " " + (i === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" draggable="false"')}</a>`;
+    const side = slSide(s.layout);
+    const ov = side ? `<div class="sl-ov sl-ov-${side}" aria-hidden="true">${s.eyebrow ? `<span class="sl-eyebrow">${esc(s.eyebrow)}</span>` : ""}<h2>${esc(s.headline)}</h2>${s.msg ? `<p>${esc(s.msg)}</p>` : ""}<span class="sl-cta">${esc(s.cta)}</span></div>` : "";
+    return `<a class="sl-slide sl-full ${th.cls} slf-${s.font || "elegant"}"${th.style} ${go} draggable="false" aria-label="${esc(`${s.headline}. ${side ? s.cta + ". " : ""}Slide ${i + 1} of ${n}`)}">${imgTag(sized(src, 2000), side ? "" : s.headline, 'class="sl-pic" ' + set + " " + (i === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" draggable="false"')}${ov}</a>`;
   }
   const media = k
     ? `<div class="sl-media n${k}">${s.pics.map((src, j) => imgTag(sized(src, k === 1 ? 900 : 600), j ? "" : s.headline, (i === 0 && j === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" draggable="false" ' + slBg(src))).join("")}</div>`
@@ -1726,6 +1741,8 @@ function sliderHTML(list) {
     <div class="sl-bar">${list.map((s, i) => `<button type="button" class="sl-dot${i ? "" : " on"}" data-sl-go="${i}" aria-label="Go to slide ${i + 1}"${i ? "" : ' aria-current="true"'}></button>`).join("")}<button type="button" class="sl-pp" data-sl-pp aria-label="Pause slideshow"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button></div>` : ""}
   </section>`;
 }
+const SL_LAYOUTS = ["full", "fullleft", "fullcenter", "fullright"];            // full = picture only; the others put words on the picture
+const slFull = (l) => /^full/.test(l || ""), slSide = (l) => l === "fullleft" ? "left" : l === "fullright" ? "right" : l === "fullcenter" ? "center" : "";
 const SL = { track: null, n: 0, i: 0, timer: 0, raf: 0, rs: 0, held: false, paused: false, visible: true, io: null };
 const SL_EVERY = 5500;                                                // milliseconds on each slide
 const slReduced = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -2752,7 +2769,7 @@ function admTargetOptions(opens, cur) {
 function admSlideForm(s) {
   const e = s || { on: true, layout: "photo", theme: "dark", font: "elegant", eyebrow: "", headline: "", msg: "", cta: "", opens: "all", target: "", photos: [], from: "", until: "" };
   ADM.slPhotos = (e.photos || []).slice(0, SLIDE_MAX_PHOTOS);
-  const full = e.layout === "full";
+  const full = slFull(e.layout), side = slSide(e.layout);
   const own = slHex(e.theme), ownHex = own ? e.theme : SL_OWN_COLOUR, ownTh = slThemeAttrs(ownHex), font = SL_FONTS.includes(e.font) ? e.font : "elegant";
   slLoadFonts(Object.keys(SL_FONT_FILES));
   const m = document.createElement("div"); m.className = "adm-modal"; m.id = "adm-modal";
@@ -2763,17 +2780,20 @@ function admSlideForm(s) {
     <div class="adm-sub">This is a small preview. It changes as you type.</div>
     <label>Layout</label>
     <div class="adm-seg"><label><input type="radio" name="sl-layout" value="photo" ${full ? "" : "checked"}><span>Photos + text<small>Your photos beside a heading and button</small></span></label><label><input type="radio" name="sl-layout" value="full" ${full ? "checked" : ""}><span>Full picture<small>One picture fills the banner, like a poster you made</small></span></label></div>
-    <div class="adm-sub" id="sl-fullnote" ${full ? "" : "hidden"}>Your picture is shown whole, at its exact shape, on laptops and phones. Best size: 1920 × 740 (made in Canva or similar). Put any words inside the picture itself.</div>
+    <div class="adm-sub" id="sl-fullnote" ${full ? "" : "hidden"}>Your picture is shown whole, at its exact shape, on laptops and phones. Best size: 1920 × 740 (made in Canva or similar).</div>
+    <div id="sl-sidewrap" ${full ? "" : "hidden"}><label for="sl-side">Write words on the picture</label>
+    <select id="sl-side">${[["", "None (the words are already inside my picture)"], ["left", "Show a heading and button on the left"], ["center", "Show a heading and button in the middle"], ["right", "Show a heading and button on the right"]].map(o => `<option value="${o[0]}" ${side === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select>
+    <div class="adm-sub">Leave the side of your picture empty where the words will go. On phones only the heading and button are shown.</div></div>
     <label>Colour <span class="adm-sub" id="sl-colnote">${full ? "(fills any space around the picture: pick one close to your picture's background)" : ""}</span></label>
     <div class="adm-sw">${SL_THEMES.map(t => `<label class="adm-swatch"><input type="radio" name="sl-theme" value="${t}" ${e.theme === t ? "checked" : ""}><span class="sw sl-${t}">${SL_THEME_LABEL[t]}</span></label>`).join("")}<label class="adm-swatch"><input type="radio" name="sl-theme" value="custom" ${own ? "checked" : ""}><span class="sw sw-custom" id="sl-own-sw"${ownTh.style}><input type="color" id="sl-color" value="${ownHex}" aria-label="Pick your own colour"><span>Your own</span></span></label></div>
-    <div id="sl-textbits" ${full ? "hidden" : ""}>
+    <div id="sl-textbits" ${full && !side ? "hidden" : ""}>
     <label>Heading style</label>
     <div class="adm-fonts">${SL_FONTS.map(f => `<label class="adm-fontopt slf-${f}"><input type="radio" name="sl-font" value="${f}" ${font === f ? "checked" : ""}><span class="fo"><b>${esc(SL_FONT_INFO[f][1])}</b><small>${esc(SL_FONT_INFO[f][0])}</small></span></label>`).join("")}</div>
     <label for="sl-eyebrow">Small heading <span class="adm-sub">(optional, above the big heading)</span></label><input id="sl-eyebrow" maxlength="40" value="${esc(e.eyebrow)}" placeholder="e.g. New arrivals">
     </div>
-    <label for="sl-headline" id="sl-hl-lbl">${full ? "Name of this banner *" : "Big heading *"}</label><input id="sl-headline" maxlength="60" value="${esc(e.headline)}" placeholder="e.g. Bracelet Watches">
-    <div class="adm-sub" id="sl-hl-note" ${full ? "" : "hidden"}>Not shown on the picture. Phones read it aloud for blind visitors, and it names the slide in this list.</div>
-    <div id="sl-textbits2" ${full ? "hidden" : ""}>
+    <label for="sl-headline" id="sl-hl-lbl">${full && !side ? "Name of this banner *" : full ? "Heading on the picture *" : "Big heading *"}</label><input id="sl-headline" maxlength="60" value="${esc(e.headline)}" placeholder="e.g. Bracelet Watches">
+    <div class="adm-sub" id="sl-hl-note" ${full && !side ? "" : "hidden"}>Not shown on the picture. Phones read it aloud for blind visitors, and it names the slide in this list.</div>
+    <div id="sl-textbits2" ${full && !side ? "hidden" : ""}>
     <label for="sl-msg">Message <span class="adm-sub">(optional)</span></label><textarea id="sl-msg" rows="2" maxlength="160" placeholder="e.g. Fresh pieces, added just for you.">${esc(e.msg)}</textarea>
     <label for="sl-cta">Button words</label><input id="sl-cta" maxlength="24" value="${esc(e.cta)}" placeholder="Shop now">
     </div>
@@ -2802,7 +2822,8 @@ function admSlideRead() {
   const opens = v("sl-opens") || "all";
   const theme = th ? (th.value === "custom" ? ((col && slHex(col.value.toLowerCase())) ? col.value.toLowerCase() : "dark") : th.value) : "dark";
   const lay = document.querySelector('input[name="sl-layout"]:checked');
-  return { layout: lay && lay.value === "full" ? "full" : "photo", theme, font: fo ? fo.value : "elegant", eyebrow: v("sl-eyebrow"), headline: v("sl-headline"), msg: v("sl-msg"), cta: v("sl-cta"), opens, target: opens === "all" ? "" : v("sl-target"),
+  const sd = ($("#sl-side") || {}).value || "";
+  return { layout: lay && lay.value === "full" ? (["left", "center", "right"].includes(sd) ? "full" + sd : "full") : "photo", theme, font: fo ? fo.value : "elegant", eyebrow: v("sl-eyebrow"), headline: v("sl-headline"), msg: v("sl-msg"), cta: v("sl-cta"), opens, target: opens === "all" ? "" : v("sl-target"),
     from: v("sl-from"), until: v("sl-until"), on: !!($("#sl-on") && $("#sl-on").checked), photos: (ADM.slPhotos || []).slice() };
 }
 function admSlidePreview() {
@@ -2812,8 +2833,11 @@ function admSlidePreview() {
   box.style.cssText = th.css;
   const sw = $("#sl-own-sw"), col = $("#sl-color");
   if (sw && col && slHex(col.value.toLowerCase())) sw.style.cssText = slThemeAttrs(col.value.toLowerCase()).css;
-  box.classList.toggle("full", d.layout === "full");
-  if (d.layout === "full") { box.innerHTML = d.photos.length ? imgTag(sized(d.photos[0], 600), "") : `<span class="adm-slp-none" style="display:block;padding:40px 8px">Add your banner picture below</span>`; return; }
+  box.classList.toggle("full", slFull(d.layout));
+  if (slFull(d.layout)) {
+    const sd = slSide(d.layout);
+    const ov = sd ? `<div class="sl-ov sl-ov-${sd}">${d.eyebrow ? `<span class="sl-eyebrow">${esc(d.eyebrow)}</span>` : ""}<h2>${esc(d.headline || "Your heading")}</h2>${d.msg ? `<p>${esc(d.msg)}</p>` : ""}<span class="sl-cta">${esc(d.cta || "Shop now")}</span></div>` : "";
+    box.innerHTML = d.photos.length ? imgTag(sized(d.photos[0], 600), "") + ov : `<span class="adm-slp-none" style="display:block;padding:${sd ? "56px" : "40px"} 8px">Add your banner picture below</span>` + ov; return; }
   box.innerHTML = `<div class="adm-slp-t">${d.eyebrow ? `<span class="sl-eyebrow">${esc(d.eyebrow)}</span>` : ""}<b class="adm-slp-h">${esc(d.headline || "Your big heading")}</b>${d.msg ? `<span class="adm-slp-m">${esc(d.msg)}</span>` : ""}<span class="sl-cta">${esc(d.cta || "Shop now")}</span></div>
     <div class="adm-slp-p">${d.photos.length ? d.photos.map(u => imgTag(sized(u, 300), "", slBg(u))).join("") : `<span class="adm-slp-none">Photos are picked for you</span>`}</div>`;
 }
@@ -2844,8 +2868,8 @@ async function admSlidePick(files) {
 }
 async function admSaveSlide() {
   const d = admSlideRead(), err = $("#sl-err"); err.textContent = "";
-  if (!d.headline) { err.textContent = d.layout === "full" ? "Please type a name for this banner." : "Please type the big heading."; return; }
-  if (d.layout === "full" && !d.photos.length) { err.textContent = "Add the banner picture first."; return; }
+  if (!d.headline) { err.textContent = slFull(d.layout) ? (slSide(d.layout) ? "Please type the heading for the picture." : "Please type a name for this banner.") : "Please type the big heading."; return; }
+  if (slFull(d.layout) && !d.photos.length) { err.textContent = "Add the banner picture first."; return; }
   if (d.opens !== "all" && !d.target) { err.textContent = d.opens === "product" ? "Choose which product the slide opens." : "Choose which category the slide opens."; return; }
   if (d.from && d.until && d.until < d.from) { err.textContent = "'Last day shown' is before 'Show from'."; return; }
   const btn = $("#sl-save"); btn.disabled = true; btn.textContent = "Saving…";
@@ -2942,14 +2966,21 @@ document.addEventListener("change", (e) => {
 function admSlideLayout() {
   const full = (document.querySelector('input[name="sl-layout"]:checked') || {}).value === "full";
   const show = (id, on) => { const el = $("#" + id); if (el) el.hidden = !on; };
-  show("sl-fullnote", full); show("sl-textbits", !full); show("sl-textbits2", !full); show("sl-hl-note", full);
+  const sideOn = full && !!(($("#sl-side") || {}).value);
+  show("sl-fullnote", full); show("sl-sidewrap", full); show("sl-textbits", !full || sideOn); show("sl-textbits2", !full || sideOn); show("sl-hl-note", full && !sideOn);
   const t = (id, v) => { const el = $("#" + id); if (el) el.innerHTML = v; };
-  t("sl-hl-lbl", full ? "Name of this banner *" : "Big heading *");
-  t("sl-colnote", full ? "(fills any space around the picture: pick one close to your picture's background)" : "");
+  t("sl-hl-lbl", full ? (sideOn ? "Heading on the picture *" : "Name of this banner *") : "Big heading *");
+  t("sl-colnote", full ? (sideOn ? "(dark colours give white words, light colours give dark words)" : "(fills any space around the picture: pick one close to your picture's background)") : "");
   t("sl-ph-lbl", full ? 'Banner picture <span class="adm-sub">(only the first picture is used)</span>' : `Photos <span class="adm-sub">(1 or 2 look best, up to ${SLIDE_MAX_PHOTOS})</span>`);
   t("sl-add-lbl", full ? "Add picture" : "Add photos");
 }
-document.addEventListener("change", (e) => { if (e.target.name === "sl-layout") { admSlideLayout(); admSlidePreview(); } });
+document.addEventListener("change", (e) => {
+  if (e.target.name === "sl-layout" || e.target.id === "sl-side") {
+    const sd = $("#sl-side");
+    if (e.target.name === "sl-layout" && e.target.value === "full" && sd && !sd.value) sd.value = "right";    // choosing "Full picture" shows the words boxes straight away
+    admSlideLayout(); admSlidePreview();
+  }
+});
 document.addEventListener("input", (e) => {
   if (e.target.id === "sl-color") { const r = document.querySelector('input[name="sl-theme"][value="custom"]'); if (r) r.checked = true; }
   if (e.target.closest && e.target.closest("#sl-form")) admSlidePreview();
