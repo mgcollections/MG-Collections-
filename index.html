@@ -146,6 +146,15 @@ nav{background:var(--white);border-bottom:1px solid var(--line);position:sticky;
 .card-img{aspect-ratio:3/4;overflow:hidden;background:var(--sand);position:relative}
 .card-img img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
 .card:hover .card-img img{transform:scale(1.07)}
+.mrp{color:var(--muted);font-weight:400;font-size:.88em;margin-right:4px}
+.off{position:absolute;top:0;left:0;z-index:2;background:var(--clay);color:#fff;font-size:.74rem;font-weight:600;letter-spacing:.03em;padding:5px 10px;line-height:1}
+.off ~ .tag{top:34px}
+.pdp-off{display:inline-block;margin-left:8px;background:var(--clay);color:#fff;font-size:.72rem;font-weight:600;padding:4px 8px;vertical-align:middle;line-height:1}
+.save-line{color:#0d8a4a;font-size:.86rem;font-weight:600;margin-top:2px;display:block}
+.saved-total{color:#0d8a4a;font-weight:600}
+.sum-line{align-items:flex-start}
+.sum-line small{display:block}
+.sum-price{text-align:right;white-space:nowrap}
 .tag{position:absolute;top:10px;left:10px;background:var(--cocoa);color:#fff;font-size:.72rem;padding:3px 10px;border-radius:20px}
 .card-body{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1}
 .cat{font-size:.75rem;text-transform:uppercase;letter-spacing:1px;color:var(--olive);font-weight:600}
@@ -844,6 +853,9 @@ footer .foot-grid a:hover{color:#fff}
 .adm-sl-offer{background:#fdf6e6;border:1px solid #ecd9a8;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:.88rem}
 .adm-form select,.adm-form input[type=date]{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:.95rem;background:var(--white);color:var(--cocoa);min-height:46px}
 .adm-two>div{min-width:0}
+.adm-off{min-height:0;margin:2px 0 6px;font-size:.88rem;font-weight:600}
+.adm-off.ok{color:#1d7a46;background:#e8f5ee;padding:7px 10px;border-radius:8px}
+.adm-off.bad{color:#b3261e;background:#fdecea;padding:7px 10px;border-radius:8px}
 .adm-form input[type=date]{min-width:0;max-width:100%}
 .adm-slp{display:flex;border-radius:10px;overflow:hidden;min-height:150px;margin:6px 0 4px;background:var(--sl-bg,#3b2a20);color:var(--sl-fg,#fffdf9)}
 .adm-slp-t{flex:1 1 55%;min-width:0;padding:14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}
@@ -1016,6 +1028,10 @@ const PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#f0e6d6"/><text x="200" y="210" font-family="Georgia" font-size="28" fill="#b5603a" text-anchor="middle">' + CONFIG.storeName + '</text></svg>');
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = (n) => CONFIG.currency + Number(n).toLocaleString("en-IN");
+const priceHTML = (price, mrp) => mrp > price ? `<s class="mrp">${money(mrp)}</s> <span class="now">${money(price)}</span>` : `<span class="now">${money(price)}</span>`;     // crossed-out original price + selling price
+const offBadge = (pct) => pct ? `<span class="off">-${pct}%</span>` : "";
+const saveOf = (variant, qty) => variant.mrp > variant.price ? (variant.mrp - variant.price) * qty : 0;
+const cartSavings = () => cartDetailed().reduce((t, i) => t + saveOf(i.variant, i.qty), 0);
 /* ---------- Catalogue: designs (products) with colour variants ----------
    product = { id: code, name, category, description, images[], variants: [{ sku, colour, price, stock, photo }], price (lowest), stock (total) }
    The cart stores the variant's sku. */
@@ -1026,6 +1042,9 @@ function finishProduct(p) {
   p.stock = p.variants.reduce((s, v) => s + v.stock, 0);
   p.price = Math.min(...p.variants.map(v => v.price));
   p.priceVaries = p.variants.some(v => v.price !== p.price);
+  const cheap = p.variants.filter(v => v.price === p.price && v.mrp > v.price).sort((a, b) => b.mrp - a.mrp)[0];     // the crossed-out price shown on cards belongs to the cheapest colour
+  p.mrp = cheap ? cheap.mrp : 0;
+  p.off = p.mrp ? Math.max(1, Math.round((p.mrp - p.price) / p.mrp * 100)) : 0;
   const photos = [];
   p.variants.forEach(v => { if (v.photo && !photos.includes(v.photo)) photos.push(v.photo); });
   (p.extraImages || []).forEach(im => { if (!photos.includes(im)) photos.push(im); });
@@ -1046,7 +1065,7 @@ function buildCatalog(rows) {         // sheet way: one row per colour, same cod
     if (!p.description && r.description) p.description = r.description;
     const pics = String(r.photo || "").split("|").map(x => x.trim()).filter(Boolean);     // several photos in one cell: first = main, the rest = gallery
     p.extraImages = (p.extraImages || []).concat(pics.slice(1));
-    p.variants.push({ sku: r.sku, colour: r.colour || "", price: Number(r.price), stock: Math.max(0, Number(r.stock) || 0), photo: pics[0] || "" });
+    p.variants.push({ sku: r.sku, colour: r.colour || "", price: Number(r.price), stock: Math.max(0, Number(r.stock) || 0), photo: pics[0] || "", mrp: Number(r.mrp) > Number(r.price) ? Math.round(Number(r.mrp)) : 0 });
   });
   return [...byCode.values()].map(finishProduct);
 }
@@ -1172,8 +1191,10 @@ function totalsHTML(forCart) {
   const sub = cartTotal(), disc = offerDiscount(sub);
   const discRow = disc ? `<div class="row disc"><span>Discount (${esc(APPLIED)})</span><span>−${money(disc)}</span></div>` : "";
   const offerHint = OFFER.live && !APPLIED ? `<div class="hint offer-hint" style="margin:-2px 0 10px">${esc(offerShortLine())}, at checkout.</div>` : "";
+  const mrpSave = cartSavings(), allSaved = mrpSave + disc;
+  const savedRow = allSaved > 0 ? `<div class="row saved-total"><span>You save</span><span>${money(allSaved)}</span></div>` : "";
   if (forCart) {
-    return `${freeNudgeHTML(sub)}<div class="row"><span>Subtotal</span><span>${money(sub)}</span></div>${discRow}
+    return `${freeNudgeHTML(sub)}<div class="row"><span>Subtotal</span><span>${money(sub)}</span></div>${discRow}${savedRow}
     <div class="row"><span>Delivery</span><span>Calculated at checkout</span></div>
     <div class="hint" style="margin:-2px 0 10px">${esc(deliveryRangeNote())} ${esc(deliveryTimeText())}</div>${offerHint}
     <div class="row total"><span>Total (before delivery)</span><span>${money(sub - disc)}</span></div>`;
@@ -1185,7 +1206,7 @@ function totalsHTML(forCart) {
     ? `<div class="hint" style="margin:-2px 0 10px">Add ${money(CONFIG.freeDeliveryAbove - sub)} more for free delivery</div>` : "";
   const complete = q.state === "ok";
   return `<div class="row"><span>Subtotal</span><span>${money(sub)}</span></div>${discRow}
-    <div class="row"><span>Delivery</span><span>${delText}</span></div>${hint}
+    <div class="row"><span>Delivery</span><span>${delText}</span></div>${hint}${savedRow}
     <div class="row total"><span>${complete ? "Total" : "Total (before delivery)"}</span><span>${money(sub - disc + (q.amount || 0))}</span></div>
     <div class="hint" style="margin:10px 0 0">${esc(deliveryTimeNote())}</div>`;
 }
@@ -1330,6 +1351,7 @@ function cardHTML(p) {
   <div class="card" data-open="${esc(p.id)}">
     <div class="card-img">
       ${wishBtnHTML(p)}
+      ${offBadge(p.off)}
       ${imgTag(sized(pic, 500), p.name, 'loading="lazy" decoding="async"')}
       ${(p.images[1] && p.images[1] !== pic) ? imgTag(sized(p.images[1], 500), "", 'class="alt" loading="lazy" decoding="async"') : ""}
       ${out ? '<span class="tag">Sold out</span>' : (p.stock <= 3 ? `<span class="tag">Only ${p.stock} left</span>` : "")}
@@ -1338,7 +1360,7 @@ function cardHTML(p) {
       <span class="cat">${esc(p.category)}</span>
       <h3>${esc(p.name)}</h3>
       ${colours.length > 1 ? `<span class="more-colours">${colours.length} colours: ${esc(colours.slice(0, 3).map(v => v.colour).join(", "))}${colours.length > 3 ? "…" : ""}</span>` : (colours.length ? `<span class="more-colours">${esc(colours[0].colour)}</span>` : "")}
-      <span class="price">${p.priceVaries ? "From " : ""}${money(p.price)}</span>
+      <span class="price">${p.priceVaries ? "From " : ""}${priceHTML(p.price, p.mrp)}</span>
       ${btn}
     </div>
   </div>`;
@@ -1798,13 +1820,18 @@ let galleryIndex = 0, productQty = 1, selectedSku = "";
 function currentProduct() { return findProduct(decodeURIComponent((location.hash.split("/")[2] || ""))); }
 function selectedVariant(p) { return p.variants.find(v => v.sku === selectedSku) || firstAvailable(p); }
 /* Updates the parts of the product page that depend on the chosen colour */
+function pdpPriceHTML(v) {
+  if (!(v.mrp > v.price)) return priceHTML(v.price, 0);
+  const pct = Math.max(1, Math.round((v.mrp - v.price) / v.mrp * 100));
+  return `${priceHTML(v.price, v.mrp)} <span class="pdp-off">${pct}% off</span><div class="save-line">You save ${money(v.mrp - v.price)}</div>`;
+}
 function paintVariant() {
   const p = currentProduct(); if (!p || !$("#pdp-price")) return;
   const v = selectedVariant(p);
   selectedSku = v.sku;
   productQty = Math.min(Math.max(1, productQty), Math.max(1, v.stock));
   const out = v.stock < 1;
-  $("#pdp-price").textContent = money(v.price);
+  $("#pdp-price").innerHTML = pdpPriceHTML(v);
   const st = $("#pdp-stock");
   st.className = "stock " + (out ? "out" : v.stock <= 3 ? "low" : "ok");
   st.textContent = out ? (v.colour ? `${v.colour} is out of stock` : "Out of stock") : v.stock <= 3 ? `Only ${v.stock} left in stock` : "In stock";
@@ -1844,7 +1871,7 @@ function renderProduct(id) {
         <div class="info">
           <span class="cat">${esc(p.category)}</span>
           <h1>${esc(p.name)}</h1>
-          <div class="price" id="pdp-price">${money(v0.price)}</div>
+          <div class="price" id="pdp-price">${pdpPriceHTML(v0)}</div>
           <p class="desc">${esc(p.description)}</p>
           ${hasColours ? `<div class="colour-label">Colour: <strong id="colour-name">${esc(v0.colour)}</strong></div>
           <div class="colours">${p.variants.map(v => `<button type="button" class="colour ${v.stock < 1 ? "gone" : ""}" data-colour="${esc(v.sku)}" title="${v.stock < 1 ? "Out of stock" : ""}">${esc(v.colour || "Standard")}</button>`).join("")}</div>` : ""}
@@ -1900,7 +1927,7 @@ function renderCart() {
                 <h3><a href="#/product/${encodeURIComponent(i.product.id)}">${esc(i.product.name)}</a></h3>
                 ${i.variant.colour ? `<div class="sub">Colour: <strong>${esc(i.variant.colour)}</strong></div>` : ""}
                 <div class="sub">${money(i.variant.price)} each</div>
-                <div class="price" style="margin-top:4px">${money(i.variant.price * i.qty)}</div>
+                <div class="price" style="margin-top:4px">${priceHTML(i.variant.price * i.qty, i.variant.mrp > i.variant.price ? i.variant.mrp * i.qty : 0)}</div>${saveOf(i.variant, i.qty) ? `<div class="save-line">Save ${money(saveOf(i.variant, i.qty))}</div>` : ""}
               </div>
               <div class="cart-actions">
                 <div class="qty">
@@ -1980,7 +2007,7 @@ function renderCheckout() {
         </form>
         <div class="summary">
           <h3>Order Summary</h3>
-          ${items.map(i => `<div class="row"><span>${esc(variantName(i.product, i.variant))} × ${i.qty}</span><span>${money(i.variant.price * i.qty)}</span></div>`).join("")}
+          ${items.map(i => `<div class="row sum-line"><span>${esc(variantName(i.product, i.variant))} × ${i.qty}${saveOf(i.variant, i.qty) ? `<small class="save-line">Save ${money(saveOf(i.variant, i.qty))}</small>` : ""}</span><span class="sum-price">${priceHTML(i.variant.price * i.qty, i.variant.mrp > i.variant.price ? i.variant.mrp * i.qty : 0)}</span></div>`).join("")}
           <div id="totals-box">${totalsHTML()}</div>
         </div>
       </div>
@@ -2198,7 +2225,7 @@ function applyFeed(feed, fromCache) {
 }
 function catalogAsFeed() {
   const rows = [];
-  CATALOG.forEach(p => p.variants.forEach(v => rows.push({ sku: v.sku, code: p.id, name: p.name, category: p.category, colour: v.colour, price: v.price, stock: v.stock, photo: v.photo, description: p.description })));
+  CATALOG.forEach(p => p.variants.forEach(v => rows.push({ sku: v.sku, code: p.id, name: p.name, category: p.category, colour: v.colour, price: v.price, stock: v.stock, photo: v.photo, description: p.description, mrp: v.mrp || 0 })));
   return { ok: true, products: rows, settings: { nearAreaFee: CONFIG.nearAreaFee, otherBhagalpurFee: CONFIG.otherBhagalpurFee, outsideFee: CONFIG.outsideFee, freeDeliveryAbove: CONFIG.freeDeliveryAbove, bhagalpurPinPrefixes: CONFIG.bhagalpurPinPrefixes, nearAreaPins: CONFIG.nearAreaPins, cod: CONFIG.codEnabled, cancelLocalHrs: CONFIG.cancelLocalHrs, cancelOutsideHrs: CONFIG.cancelOutsideHrs }, reviews: REVIEWS, slides: SLIDES, best: BEST.slice() };
 }
 function saveCatalogCache() {
@@ -2517,7 +2544,7 @@ function admProductRow(p) {
   return `<div class="adm-prod" data-row="${p.row}">
     <div class="adm-thumb">${imgTag(sized(String(p.photo || "").split("|")[0].trim(), 200), p.name, 'loading="lazy" decoding="async"')}</div>
     <div class="adm-pinfo"><b>${esc(p.name)}</b>${p.colour ? ` <span class="adm-sub">(${esc(p.colour)})</span>` : ""}
-      <div class="adm-sub">${esc(p.code)} · ${esc(p.category)} · ${money(p.price)}${p.visible ? "" : ' · <span class="adm-hidden">Hidden</span>'}</div></div>
+      <div class="adm-sub">${esc(p.code)} · ${esc(p.category)} · ${p.mrp > p.price ? `<s>${money(p.mrp)}</s> ` : ""}${money(p.price)}${p.visible ? "" : ' · <span class="adm-hidden">Hidden</span>'}</div></div>
     <div class="adm-stock"><button data-a="stock" data-row="${p.row}" data-d="-1" aria-label="Less">−</button><b class="${p.stock < 1 ? "out" : ""}" id="stk-${p.row}">${p.stock}</b><button data-a="stock" data-row="${p.row}" data-d="1" aria-label="More">+</button></div>
     <div class="adm-pb"><button class="adm-btn adm-star${(ADM.best || []).includes(p.code) ? " on" : ""}" data-a="best" data-code="${esc(p.code)}" aria-pressed="${(ADM.best || []).includes(p.code)}">${(ADM.best || []).includes(p.code) ? "★ Best seller" : "☆ Best seller"}</button><button class="adm-btn" data-a="edit" data-row="${p.row}">Edit</button><button class="adm-btn danger" data-a="del" data-row="${p.row}">Delete</button></div>
   </div>`;
@@ -2543,7 +2570,7 @@ function admStock(row, d) {
   }, 700);
 }
 function admForm(p) {
-  const e = p || { code: "", name: "", category: "", colour: "", price: "", stock: 1, photo: "", description: "", visible: true };
+  const e = p || { code: "", name: "", category: "", colour: "", price: "", mrp: 0, stock: 1, photo: "", description: "", visible: true };
   const cats = [...new Set(ADM.products.map(x => x.category).filter(Boolean))];
   ADM.photos = String(e.photo || "").split("|").map(x => x.trim()).filter(Boolean);
   const m = document.createElement("div"); m.className = "adm-modal"; m.id = "adm-modal";
@@ -2558,7 +2585,10 @@ function admForm(p) {
     <div class="adm-two"><div><label>Code *</label><input id="pf-code" value="${esc(e.code)}" placeholder="BR007"></div><div><label>Colour (optional)</label><input id="pf-colour" value="${esc(e.colour)}"></div></div>
     <label>Name *</label><input id="pf-name" value="${esc(e.name)}">
     <label>Category *</label><input id="pf-cat" value="${esc(e.category)}" list="pf-cats" placeholder="e.g. Bracelet Watches"><datalist id="pf-cats">${cats.map(c => `<option value="${esc(c)}">`).join("")}</datalist>
-    <div class="adm-two"><div><label>Price (₹) *</label><input id="pf-price" type="number" inputmode="numeric" min="1" value="${esc(e.price)}"></div><div><label>Stock *</label><input id="pf-stock" type="number" inputmode="numeric" min="0" value="${esc(e.stock)}"></div></div>
+    <div class="adm-two"><div><label>Original price (₹)</label><input id="pf-mrp" type="number" inputmode="numeric" min="1" value="${e.mrp ? esc(e.mrp) : ""}" placeholder="optional"></div><div><label>Selling price (₹) *</label><input id="pf-price" type="number" inputmode="numeric" min="1" value="${esc(e.price)}"></div></div>
+    <div id="pf-off" class="adm-off" aria-live="polite"></div>
+    <div class="adm-sub">Original price is optional. Fill both prices and the discount % is worked out for you and shown on the website.</div>
+    <label>Stock *</label><input id="pf-stock" type="number" inputmode="numeric" min="0" value="${esc(e.stock)}">
     <label>Description</label><textarea id="pf-desc" rows="3">${esc(e.description)}</textarea>
     <label class="adm-check"><input type="checkbox" id="pf-vis" ${e.visible ? "checked" : ""}> Show on website</label>
     <p class="adm-err" id="pf-err"></p>
@@ -2566,7 +2596,16 @@ function admForm(p) {
   </form>`;
   document.body.appendChild(m);
   document.body.style.overflow = "hidden";
-  admPaintPhotos();
+  admPaintPhotos(); admOffPaint();
+}
+function admOffPaint() {
+  const box = $("#pf-off"); if (!box) return;
+  const mrp = Number(($("#pf-mrp") || {}).value), price = Number(($("#pf-price") || {}).value);
+  if (!mrp) { box.className = "adm-off"; box.textContent = ""; return; }
+  if (!(price > 0)) { box.className = "adm-off"; box.textContent = ""; return; }
+  if (mrp <= price) { box.className = "adm-off bad"; box.textContent = "The original price must be more than the selling price."; return; }
+  const pct = Math.round((mrp - price) / mrp * 100);
+  box.className = "adm-off ok"; box.textContent = pct + "% off \u00b7 customers save \u20b9" + (mrp - price).toLocaleString("en-IN");
 }
 function admPaintPhotos() {
   const el = $("#pf-strip"); if (!el) return;
@@ -2613,9 +2652,10 @@ async function admSaveForm() {
   if (!v("pf-code") || !v("pf-name") || !v("pf-cat")) { err.textContent = "Code, name and category are needed."; return; }
   if (!(Number(v("pf-price")) > 0)) { err.textContent = "Enter a price above 0."; return; }
   if (!(Number(v("pf-stock")) >= 0) || v("pf-stock") === "") { err.textContent = "Enter the stock (0 or more)."; return; }
+  if (v("pf-mrp") !== "" && !(Number(v("pf-mrp")) > Number(v("pf-price")))) { err.textContent = "The original price must be more than the selling price, or leave it empty."; return; }
   const btn = $("#pf-save"); btn.disabled = true; btn.textContent = "Saving…";
   const product = { row: Number(v("pf-row")) || 0, origCode: v("pf-ocode"), origColour: v("pf-ocolour"), code: v("pf-code"), name: v("pf-name"), category: v("pf-cat"), colour: v("pf-colour"),
-    price: Number(v("pf-price")), stock: Math.floor(Number(v("pf-stock"))), photo: ADM.photos.join("|"), description: $("#pf-desc").value.trim(), visible: $("#pf-vis").checked };
+    price: Number(v("pf-price")), mrp: v("pf-mrp") === "" ? "" : Number(v("pf-mrp")), stock: Math.floor(Number(v("pf-stock"))), photo: ADM.photos.join("|"), description: $("#pf-desc").value.trim(), visible: $("#pf-vis").checked };
   const r = await admCall({ op: "saveProduct", product });
   btn.disabled = false; btn.textContent = "Save";
   if (!r.ok) { err.textContent = admError(r.error, r.message); return; }
@@ -2888,6 +2928,7 @@ document.addEventListener("submit", async (e) => {
   if (e.target.id === "sl-form") { e.preventDefault(); admSaveSlide(); }
   if (e.target.id === "adm-reset") { e.preventDefault(); admDoReset(e.target); }
 });
+document.addEventListener("input", (e) => { if (e.target.id === "pf-mrp" || e.target.id === "pf-price") admOffPaint(); });
 document.addEventListener("input", (e) => { if (e.target.id === "adm-q") { ADM.q = e.target.value; const p = $("#adm-body"); const pos = e.target.selectionStart; admPaint(); const q = $("#adm-q"); if (q) { q.focus(); q.setSelectionRange(pos, pos); } } });
 document.addEventListener("change", (e) => {
   if (e.target.id === "pf-file") admPickPhotos(e.target.files);
