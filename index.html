@@ -179,6 +179,8 @@ nav{background:var(--white);border-bottom:1px solid var(--line);position:sticky;
 
 /* Product page */
 .crumb{margin:26px 0 18px;color:var(--muted);font-size:.9rem}
+.pdp-top{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px;margin:12px 0 4px}
+.pdp-top .back-link{margin:0;color:var(--cocoa);font-weight:700}.pdp-top .crumb{margin:0;padding:12px 0}
 .crumb a:hover{color:var(--clay)}
 .product{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
 .gallery-main{aspect-ratio:4/5;background:var(--ivory);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
@@ -816,6 +818,13 @@ footer .foot-grid a:hover{color:#fff}
 .section-title a.plain{color:inherit;text-decoration:none}
 .best-row{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 14px;margin:0 -2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .best-row .card{flex:0 0 clamp(165px,23%,250px);scroll-snap-align:start}
+.row-wrap{position:relative}
+.row-arrow{position:absolute;top:34%;z-index:3;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--white);color:var(--cocoa);box-shadow:0 4px 14px rgba(7,56,63,.22);display:flex;align-items:center;justify-content:center;padding:0;transition:background .2s,color .2s}
+.row-arrow:hover{background:var(--cocoa);color:#fff}
+.row-arrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.row-arrow[hidden]{display:none}
+.row-prev{left:-14px}.row-next{right:-14px}
+@media(hover:none),(max-width:900px){.row-arrow{display:none}}     /* phones and tablets: swipe */
 @media(max-width:700px){.best-row{gap:12px}.best-row .card{flex:0 0 44vw;max-width:210px}}
 .wish-sync{max-width:520px;margin:-10px auto 28px;padding:16px 18px;border:1px solid var(--line);border-radius:4px;background:var(--white);text-align:center}
 .wish-sync p{margin:0 0 10px;font-size:.9rem;color:var(--cocoa)}
@@ -958,9 +967,9 @@ footer .foot-grid a:hover{color:#fff}
 @media(hover:none),(max-width:900px){.sl-arrow{display:none}}
 @media(max-width:900px){
   .sl-slide{flex-direction:column;height:auto}
-  .sl-media{order:-1;flex:none;max-width:none;align-items:flex-start;gap:4px}
-  .sl-media img{flex:1 1 0;width:0;height:auto;max-height:min(72vh,560px)}     /* photos share the width and keep their own shape; a very tall one is kept on screen */
-  .sl-media.empty{flex:1 0 270px;align-items:center}
+  .sl-media{order:-1;flex:none;max-width:none;align-items:stretch;justify-content:center;gap:4px;height:min(66vw,300px)}   /* one neat picture band: all photos in it have the same height */
+  .sl-media img{flex:1 1 0;width:0;height:100%;max-height:none;object-fit:contain}     /* never cropped or stretched; slBand() sizes each box to its photo's own shape so there are no gaps */
+  .sl-media.empty{flex:1 0 auto;align-items:center}
   .sl-full{justify-content:center}
   .sl-full .sl-pic{width:100%;height:auto;max-height:min(72vh,560px)}
   .sl-text{flex:1 0 auto;padding:20px 22px 62px}          /* slides share the tallest height; the text sits in the middle of any spare room */
@@ -1549,7 +1558,7 @@ function brandHeroHTML() {
 }
 function bestHTML() {              // the "Best sellers" row on the home page (the heading opens the full page)
   const list = bestProducts();
-  return list.length ? `<h2 class="section-title"><a href="#/best" class="plain">Best sellers</a></h2><div class="best-row" id="best-row">${list.map(cardHTML).join("")}</div>` : "";
+  return list.length ? `<h2 class="section-title"><a href="#/best" class="plain">Best sellers</a></h2>${rowHTML(list, "best-row")}` : "";
 }
 function renderHome() {
   const cats = ["all", ...new Set(CATALOG.map(p => p.category))];
@@ -1689,6 +1698,7 @@ function wishPrune() {                   // forget pieces that were deleted from
   if (keep.length !== WISH.length) { WISH = keep; wishSave(); }
 }
 function renderBest() {                 // the "Best sellers" page (menu link): the designs picked in Admin, or the ones customers order most
+  if (!bestOn()) { location.hash = "#/"; return; }
   const list = bestProducts();
   app.innerHTML = `
     <div class="container">
@@ -1716,6 +1726,7 @@ let navKey = "";
 /* The Best sellers list: the designs picked with the star in Admin (or, if none are picked, the ones customers order most).
    Until the sheet names any, the first in-stock designs stand in, so the menu link, the home row and the page are never missing. */
 const bestProducts = () => {
+  if (!bestOn()) return [];                       // switched off in Settings
   const picked = BEST.map(findProduct).filter(Boolean).slice(0, 8);
   return picked.length ? picked : CATALOG.filter(p => p.stock > 0).slice(0, 8);
 };
@@ -1741,6 +1752,27 @@ function paintNavLinks() {
   const c = $("#drawer-contact");
   if (c) { const wa = waDigits(), ig = igUrl(); c.innerHTML = (wa ? `<a target="_blank" rel="noopener" href="https://wa.me/${wa}">WhatsApp: +${esc(wa)}</a>` : "") + (ig ? `<a target="_blank" rel="noopener" href="${ig}">Instagram: @${esc(CONFIG.instagram)}</a>` : ""); }
 }
+
+/* A sideways row of products (Best sellers, New arrivals, You may also like, Recently viewed) with arrow buttons on laptops; phones just swipe. */
+const ROW_ARROW = (dir) => `<button type="button" class="row-arrow row-${dir < 0 ? "prev" : "next"}" data-row="${dir}" aria-label="${dir < 0 ? "Previous products" : "More products"}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}"/></svg></button>`;
+const rowHTML = (list, id) => `<div class="row-wrap">${ROW_ARROW(-1)}<div class="best-row"${id ? ` id="${id}"` : ""}>${list.map(cardHTML).join("")}</div>${ROW_ARROW(1)}</div>`;
+function rowsUpdate() {
+  document.querySelectorAll(".row-wrap").forEach(w => {
+    const r = w.querySelector(".best-row"), a = w.querySelector(".row-prev"), b = w.querySelector(".row-next");
+    if (!r || !a || !b) return;
+    a.hidden = r.scrollLeft <= 2;
+    b.hidden = r.scrollLeft + r.clientWidth >= r.scrollWidth - 2;
+  });
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest && e.target.closest(".row-arrow"); if (!btn) return;
+  const r = btn.parentNode.querySelector(".best-row"); if (!r) return;
+  const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  r.scrollBy({ left: Number(btn.dataset.row) * Math.max(200, r.clientWidth * 0.85), behavior: calm ? "auto" : "smooth" });
+});
+document.addEventListener("scroll", (e) => { if (e.target && e.target.classList && e.target.classList.contains("best-row")) rowsUpdate(); }, { capture: true, passive: true });
+window.addEventListener("resize", rowsUpdate, { passive: true });
+{ const host = document.getElementById("app"); if (host && "MutationObserver" in window) new MutationObserver(() => requestAnimationFrame(rowsUpdate)).observe(host, { childList: true }); }
 
 /* ---------- The 3-line menu on phones ---------- */
 let drawerFrom = null;
@@ -1965,8 +1997,24 @@ function slSize() {
   const other = track.querySelector(".sl-slide:not(.sl-full)");
   box.style.setProperty("--slh", Math.ceil(Math.max(h, other ? 380 : 160)) + "px");   // text slides need at least 380px
 }
+/* On phones the photos of one banner sit side by side at the same height; each box takes the width of its photo's shape, so nothing is cropped, stretched or left with empty bars. */
+function slBand() {
+  const track = $("#sl-track"); if (!track) return;
+  const phone = innerWidth <= 900;
+  track.querySelectorAll(".sl-media:not(.empty)").forEach(m => {
+    const imgs = [...m.querySelectorAll("img")];
+    if (!phone) { m.style.removeProperty("height"); imgs.forEach(im => im.style.removeProperty("flex")); return; }
+    const as = imgs.map(im => (im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 0.8);
+    const sum = as.reduce((a, b) => a + b, 0) || 1, gap = 4 * (imgs.length - 1);
+    const h = Math.round(Math.min(300, Math.max(130, (m.clientWidth - gap) / sum)));
+    m.style.height = h + "px";
+    imgs.forEach((im, i) => { im.style.flex = as[i].toFixed(3) + " 1 0"; });
+  });
+}
 function slInit() {
   slStop();
+  slBand();
+  document.querySelectorAll("#sl-track .sl-media img").forEach(im => { if (!im.complete) im.addEventListener("load", slBand, { once: true }); });
   const track = $("#sl-track"), box = $("#slider");
   if (!track || !box) return;
   slSize();
@@ -2004,7 +2052,7 @@ function slInit() {
 document.addEventListener("visibilitychange", slSchedule);
 window.addEventListener("resize", () => {
   clearTimeout(SL.rs);
-  SL.rs = setTimeout(() => { slSize(); if (SL.track) SL.track.scrollLeft = SL.i * slWidth(); }, 150);
+  SL.rs = setTimeout(() => { slSize(); slBand(); if (SL.track) SL.track.scrollLeft = SL.i * slWidth(); }, 150);
 }, { passive: true });
 
 let galleryIndex = 0, productQty = 1, selectedSku = "";
@@ -2052,7 +2100,10 @@ function renderProduct(id) {
   const relList = relatedFor(p, 8);
   app.innerHTML = `
     <div class="container">
-      <div class="crumb"><a href="#/">Home</a> / <span style="text-transform:capitalize">${esc(p.category)}</span> / ${esc(p.name)}</div>
+      <div class="pdp-top">
+        ${backLink("#/", "Back").replace('<a class="back-link"', '<a class="back-link" data-back')}
+        <div class="crumb"><a href="#/">Home</a> / <a href="#/" data-cat="${esc(p.category)}" style="text-transform:capitalize">${esc(p.category)}</a> / ${esc(p.name)}</div>
+      </div>
       <div class="product">
         <div class="gal-col">
           ${wishBtnHTML(p)}
@@ -2087,7 +2138,7 @@ function renderProduct(id) {
         </div>
       </div>
       ${productReviewsHTML(p)}
-      ${relList.length ? `<h2 class="section-title">You may also like</h2><div class="best-row">${relList.map(cardHTML).join("")}</div>` : ""}
+      ${relList.length ? `<h2 class="section-title">You may also like</h2>${rowHTML(relList)}` : ""}
       ${recentHTML(p.id)}
     </div>`;
   paintVariant();
@@ -2421,6 +2472,8 @@ function applyFeed(feed, fromCache) {
   if (typeof s.cod === "boolean") CONFIG.codEnabled = s.cod;
   if (typeof s.careText === "string" && s.careText.trim()) CONFIG.careText = s.careText;
   if (typeof s.wholesaleOn === "boolean") CONFIG.wholesaleOn = s.wholesaleOn;
+  if (typeof s.bestOn === "boolean") CONFIG.bestOn = s.bestOn;
+  if (typeof s.newOn === "boolean") CONFIG.newOn = s.newOn;
   ["cancelLocalHrs", "cancelOutsideHrs"].forEach(k => { if (s[k] !== undefined && s[k] !== null && s[k] !== "" && Number.isFinite(Number(s[k])) && Number(s[k]) >= 0) CONFIG[k] = Number(s[k]); });
   catalogLoaded = true;
   { const fw = $("#foot-ws"); if (fw) fw.hidden = !wholesaleOn(); }
@@ -2429,7 +2482,7 @@ function applyFeed(feed, fromCache) {
 function catalogAsFeed() {
   const rows = [];
   CATALOG.forEach(p => p.variants.forEach(v => rows.push({ sku: v.sku, code: p.id, name: p.name, category: p.category, colour: v.colour, price: v.price, stock: v.stock, photo: v.photo, description: p.description, mrp: v.mrp || 0, collection: p.collection || "", details: p.details || "" })));
-  return { ok: true, products: rows, settings: { nearAreaFee: CONFIG.nearAreaFee, otherBhagalpurFee: CONFIG.otherBhagalpurFee, outsideFee: CONFIG.outsideFee, freeDeliveryAbove: CONFIG.freeDeliveryAbove, bhagalpurPinPrefixes: CONFIG.bhagalpurPinPrefixes, nearAreaPins: CONFIG.nearAreaPins, cod: CONFIG.codEnabled, cancelLocalHrs: CONFIG.cancelLocalHrs, cancelOutsideHrs: CONFIG.cancelOutsideHrs, careText: CONFIG.careText, wholesaleOn: CONFIG.wholesaleOn }, reviews: REVIEWS, slides: SLIDES, best: BEST.slice() };
+  return { ok: true, products: rows, settings: { nearAreaFee: CONFIG.nearAreaFee, otherBhagalpurFee: CONFIG.otherBhagalpurFee, outsideFee: CONFIG.outsideFee, freeDeliveryAbove: CONFIG.freeDeliveryAbove, bhagalpurPinPrefixes: CONFIG.bhagalpurPinPrefixes, nearAreaPins: CONFIG.nearAreaPins, cod: CONFIG.codEnabled, cancelLocalHrs: CONFIG.cancelLocalHrs, cancelOutsideHrs: CONFIG.cancelOutsideHrs, careText: CONFIG.careText, wholesaleOn: CONFIG.wholesaleOn, bestOn: CONFIG.bestOn, newOn: CONFIG.newOn }, reviews: REVIEWS, slides: SLIDES, best: BEST.slice() };
 }
 function saveCatalogCache() {
   if (!SHEET_MODE || !CATALOG.length) return;
@@ -3677,11 +3730,19 @@ function warmServer() {                 // a tiny request so the Google server i
   lastWarm = Date.now();
   try { fetch(CONFIG.sheetApiUrl + (CONFIG.sheetApiUrl.includes("?") ? "&" : "?") + "action=ping&_=" + Date.now()).catch(() => {}); } catch {}
 }
+let moved = 0, curHash = "", restoreScroll = false;      // moved = how many times the customer has moved between pages since this page was opened
+const SCROLLS = {};                      // where the customer was on each page, so Back returns them to the same place in the shop
+function goBack(fallback) {              // the Back button: one step back inside the shop; if the product page was opened directly (from WhatsApp, say), go to the shop
+  if (moved > 0 && history.length > 1) { restoreScroll = true; history.back(); }
+  else { restoreScroll = false; location.hash = fallback || "#/"; }
+}
 function route() {
   clearTimeout(successTimer);
   slStop();
   setPage("");
   const hash = location.hash || "#/";
+  if (curHash) SCROLLS[curHash] = window.scrollY;
+  curHash = hash;
   if (hash === "#/" || /^#\/product\//.test(hash)) lastShopHash = hash;
   const parts = hash.replace(/^#\/?/, "").split("/");
   document.body.classList.toggle("on-admin", parts[0] === "admin");
@@ -3707,8 +3768,9 @@ function route() {
   const todo = afterHome;
   if (todo && !parts[0] && (catalogLoaded || !SHEET_MODE)) { afterHome = null; todo(); return; }       // e.g. "go to the shop part" or "focus the search box"
   if (parts[0] !== "product" && parts[0] !== "checkout") window.scrollTo(0, 0);
+  if (restoreScroll) { restoreScroll = false; const y = SCROLLS[hash]; if (y > 0) { let tries = 0; const put = () => { window.scrollTo(0, y); if (Math.abs(window.scrollY - y) > 3 && tries++ < 15) setTimeout(put, 60); }; requestAnimationFrame(put); } }   // the shop may still be laying out, so try a few times
 }
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => { moved++; route(); });
 
 /* ---------- Event delegation ---------- */
 document.addEventListener("click", (e) => {
@@ -3811,6 +3873,8 @@ document.addEventListener("click", (e) => {
 
   const zm = t.closest("[data-zoom]");
   if (zm) { const im = zm.querySelector("img"); zoomOpen(zm.dataset.zoom, im ? im.src : ""); return; }
+  const bk = t.closest("[data-back]");
+  if (bk) { e.preventDefault(); goBack("#/"); return; }
   if (t.closest("[data-drawer]")) { drawerOpen(); return; }
   if (t.closest("[data-drawer-close]")) { drawerClose(true); return; }
   if (t.closest("#drawer-links a, #drawer-contact a")) drawerClose();
@@ -3881,15 +3945,17 @@ const gaItem = (p, v, qty) => ({ item_id: v ? v.sku : p.id, item_name: p.name, i
 /* ---------- New arrivals ---------- */
 let newFor = null, newSet = null;
 const isNew = (p) => {                       // a small "New" tag on the 6 newest designs (only once the shop has 10 or more)
+  if (!newOn()) return false;
   if (newFor !== CATALOG) { newFor = CATALOG; newSet = CATALOG.length >= 10 ? new Set(newestInStock(CATALOG, 6).map(x => x.id)) : new Set(); }
   return newSet.has(p.id);
 };
-const newProducts = () => { const l = newestInStock(CATALOG, 8); return l.length >= 4 ? l : []; };
+const newProducts = () => { if (!newOn()) return []; const l = newestInStock(CATALOG, 8); return l.length >= 4 ? l : []; };
 function newHTML() {
   const list = newProducts();
-  return list.length ? `<h2 class="section-title"><a href="#/new" class="plain">New arrivals</a></h2><div class="best-row">${list.map(cardHTML).join("")}</div>` : "";
+  return list.length ? `<h2 class="section-title"><a href="#/new" class="plain">New arrivals</a></h2>${rowHTML(list)}` : "";
 }
 function renderNew() {
+  if (!newOn()) { location.hash = "#/"; return; }
   const list = newestInStock(CATALOG, 24);
   app.innerHTML = `
     <div class="container">
@@ -3934,7 +4000,7 @@ function readRecent() { try { const a = JSON.parse(localStorage.getItem(RECENT_K
 function rememberViewed(id) { try { const a = readRecent().filter(x => x !== id); a.unshift(id); localStorage.setItem(RECENT_KEY, JSON.stringify(a.slice(0, 12))); } catch { /* private mode */ } }
 function recentHTML(excludeId) {
   const l = readRecent().filter(x => x !== excludeId).map(findProduct).filter(Boolean).slice(0, 8);
-  return l.length ? `<h2 class="section-title">Recently viewed</h2><div class="best-row">${l.map(cardHTML).join("")}</div>` : "";
+  return l.length ? `<h2 class="section-title">Recently viewed</h2>${rowHTML(l)}` : "";
 }
 
 /* ---------- Product page: details, care, delivery, free-delivery bar ---------- */
@@ -4006,6 +4072,8 @@ function zoomClose() { const d = $("#zoom"); if (d) d.remove(); ZOOM = null; doc
 
 /* ---------- Wholesale and reseller enquiries ---------- */
 const wholesaleOn = () => CONFIG.wholesaleOn !== false;
+const bestOn = () => CONFIG.bestOn !== false;       // Settings: show the Best sellers row, link and page
+const newOn = () => CONFIG.newOn !== false;         // Settings: show the New arrivals row, link and page
 const WS_ICONS = {
   bulk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
   new: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 01-14 5.3M4 12a8 8 0 0114-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>',
