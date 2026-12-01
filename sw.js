@@ -1,7 +1,7 @@
 /* MG Collections: the small helper that lets the website work like an app.
    It only handles the page itself and the app icons from this website.
    Orders, products, photos and fonts (other websites) are never touched, so ordering behaves exactly as before. */
-const CACHE = "mg-app-v1";
+const CACHE = "mg-app-v2";
 const SHELL = ["./", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

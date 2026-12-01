@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mgcollections.github.io/MG-Collections-/sitemap.xml
