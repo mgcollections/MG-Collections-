@@ -801,6 +801,9 @@ footer .foot-grid a:hover{color:#fff}
 .nav-dd-panel a.dd-all{color:var(--gold-dark);border-bottom:1px solid var(--line);margin-bottom:4px}
 .nav-dd-panel.wide a.dd-all{grid-column:1/-1}
 .nav-dd-panel a::after{display:none!important}
+.cart-nudge{display:flex;align-items:center;justify-content:center;gap:6px 14px;flex-wrap:wrap;padding:9px 46px 9px 16px;background:var(--sand);border-bottom:1px solid var(--line);font-size:.88rem;color:var(--cocoa);position:relative;text-align:center}
+.cart-nudge a{font-weight:600;color:var(--gold-dark);text-decoration:underline;text-underline-offset:3px}
+.cart-nudge button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);font-size:1.5rem;line-height:1;width:34px;height:34px;cursor:pointer}
 .nav-inner .nav-links{order:0;gap:6px}
 .icon-link{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:transparent;color:var(--cocoa);padding:0}
 .icon-link svg{width:25px;height:25px}
@@ -1465,7 +1468,10 @@ function payBoxHTML(o) {
   return actions ? `<div class="pay-box"><h3>Complete your payment</h3>${actions}</div>` : "";
 }
 function updateBadge() {
-  $("#cart-count").textContent = getCart().reduce((s, i) => s + i.qty, 0);
+  const n = getCart().reduce((s, i) => s + i.qty, 0);
+  $("#cart-count").textContent = n;
+  const nu = $("#cart-nudge");                       // the "you left items in your cart" reminder follows the cart
+  if (nu) { if (!n) nu.remove(); else { const t = $("#cart-nudge-t"); if (t) t.textContent = nudgeText(n); } }
 }
 function getOrders() {
   try {
@@ -1579,11 +1585,24 @@ function bestHTML() {              // the "Best sellers" row on the home page (t
   const list = bestProducts();
   return list.length ? `<h2 class="section-title"><a href="#/best" class="plain">Best sellers</a></h2>${rowHTML(list, "best-row")}` : "";
 }
+/* "You left something in your cart": a slim reminder at the top of the home page, only for a customer who comes back while items are still waiting.
+   The X hides it for a day. It is kept on this phone only; nothing is sent anywhere. */
+const NUDGE_KEY = CONFIG.cartKey + " nudge";
+const CART_AT_LOAD = (() => { try { return getCart().length > 0; } catch { return false; } })();
+function nudgeText(n) { return `You left ${n} item${n === 1 ? "" : "s"} in your cart`; }
+function cartNudgeHTML() {
+  if (!CART_AT_LOAD) return "";
+  const n = getCart().reduce((s, i) => s + i.qty, 0);
+  if (!n) return "";
+  try { const t = Number(localStorage.getItem(NUDGE_KEY)); if (t && Date.now() - t < 86400000) return ""; } catch {}
+  return `<div class="cart-nudge" id="cart-nudge" role="status"><span id="cart-nudge-t">${nudgeText(n)}</span><a href="#/cart">Complete your order</a><button type="button" data-nudge-x aria-label="Hide this reminder">&times;</button></div>`;
+}
 function renderHome() {
   const cats = ["all", ...new Set(CATALOG.map(p => p.category))];
   const live = liveSlides();
   slLoadFonts([...new Set(live.map(x => x.font))]);
   app.innerHTML = `
+    ${cartNudgeHTML()}
     ${live.length ? sliderHTML(live) : brandHeroHTML()}
     <div class="container home-block">
       ${CATALOG.length ? `<div class="cat-m"><h2 class="section-title">Shop by category</h2>${categoryTilesHTML()}</div>` : ""}
@@ -3818,6 +3837,7 @@ window.addEventListener("hashchange", () => { moved++; route(); });
 document.addEventListener("click", (e) => {
   const t = e.target;
 
+  if (t.closest("[data-nudge-x]")) { try { localStorage.setItem(NUDGE_KEY, String(Date.now())); } catch {} const nu = $("#cart-nudge"); if (nu) nu.remove(); return; }
   if (t.closest("[data-retry]")) {
     catalogLoading = true; renderCatalogWait();
     loadCatalog().then(() => route());
