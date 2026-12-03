@@ -1051,6 +1051,9 @@ footer .foot-grid a:hover{color:#fff}
 
 /* ---- phone menu (3 lines), search bar under the top bar, neat section titles ---- */
 .menu-btn{display:none}
+.orders-link{display:none;align-items:center;height:44px;padding:0 4px;color:var(--cocoa);font-size:.72rem;font-weight:500;letter-spacing:.05em;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.orders-link:hover{color:var(--gold)}
+@media(max-width:340px){.orders-link{font-size:.66rem;letter-spacing:.02em;padding:0 2px}.nav-inner .brand{gap:4px}.nav-inner .brand .logo{font-size:.5rem;letter-spacing:.08em}}
 .m-search-wrap{display:none}
 .cat-m{display:none}
 .drawer-wrap{display:none}
@@ -1060,6 +1063,7 @@ footer .foot-grid a:hover{color:#fff}
   .nav-inner,.container.nav-inner{grid-template-columns:44px minmax(0,1fr) auto;gap:4px;padding:0 8px 0 14px}
   .nav-inner .brand{justify-content:center}
   .nav-inner [data-search]{display:none}
+  .orders-link{display:flex}
   .m-search-wrap{display:block;background:var(--white);padding:10px 14px;border-bottom:1px solid var(--line)}
   .on-admin .m-search-wrap{display:none}
   .cat-m{display:block}
@@ -1116,6 +1120,7 @@ footer .foot-grid a:hover{color:#fff}
       <button type="button" class="icon-link" data-search aria-label="Search products">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
       </button>
+      <a href="#/orders" class="orders-link" id="orders-link" aria-label="My orders">Orders</a>
       <a href="#/wishlist" class="icon-link wish-link" id="wish-link" aria-label="Wishlist">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.2 5 6.6 5c2 0 3.6 1.1 5.4 3.3C13.8 6.1 15.4 5 17.4 5c3.4 0 5.4 3.4 4.1 6.7C19.5 16.4 12 21 12 21z"/></svg>
         <span class="badge" id="wish-count" hidden>0</span>
