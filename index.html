@@ -873,6 +873,7 @@ footer .foot-grid a:hover{color:#fff}
 .sl-slide:hover .sl-cta{filter:brightness(.93)}
 /* the photo area takes the exact shape of the photos (never cropped, no bars); the text takes the rest */
 .sl-media{flex:0 1 auto;max-width:62%;min-width:0;display:flex;gap:10px}
+.sl-media img[data-sl-pid]{cursor:pointer}
 .sl-media img{flex:0 1 auto;width:auto;min-width:0;height:100%;aspect-ratio:auto 3/4;object-fit:contain;background:var(--sand) center/cover no-repeat}
 .sl-media.empty{flex:0 0 54%;max-width:none;align-items:center;justify-content:center;background:rgba(127,127,127,.12);background:color-mix(in srgb,var(--sl-fg,#fff) 9%,transparent)}
 /* "Full picture" slide: one picture is the whole banner, at its exact shape; the banner height follows it (set by slSize) */
@@ -902,6 +903,12 @@ footer .foot-grid a:hover{color:#fff}
 .adm-chip{display:inline-block;margin-top:7px;font-size:.74rem;font-weight:700;padding:3px 10px;border-radius:20px;background:#eee;color:#555}
 .adm-chip.c-on{background:#dff1e3;color:#1f6b3a}
 .adm-chip.c-wait{background:#fdf0d5;color:#8a5a00}
+#op-list .op-row{display:flex;flex-direction:row;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer;margin:0}
+#op-list .op-row input{width:22px;height:22px;min-height:0;padding:0;flex:none;margin:0}
+#op-list .op-row .adm-thumb{display:block;flex:none;width:56px;height:70px}
+#op-list .op-row .adm-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+#op-list .op-row .adm-pinfo{display:flex;flex-direction:column;min-width:0;flex:1}
+#op-list{max-height:55vh;overflow-y:auto;margin:6px 0 10px}
 .adm-sl-offer{background:#fdf6e6;border:1px solid #ecd9a8;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:.88rem}
 .adm-form select,.adm-form input[type=date]{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:.95rem;background:var(--white);color:var(--cocoa);min-height:46px}
 .adm-two>div{min-width:0}
@@ -1939,6 +1946,11 @@ function slLoadFonts(list) {               // an extra heading font is fetched f
 const istToday = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);   // today's date in India
 const prodPic = (p) => firstAvailable(p).photo || p.images[0] || "";
 const newestInStock = (list, n) => list.filter(p => p.stock > 0).slice(-n).reverse();    // the sheet lists new designs last
+const offerPics = () => {                                           // the designs you chose for the offer slide, else your two newest
+  const mine = (Array.isArray(OFFER.pics) ? OFFER.pics : []).map(findProduct).filter(p => p && p.stock > 0 && prodPic(p)).slice(0, 3);
+  return mine.length ? { pics: mine.map(prodPic), pids: mine.map(p => p.id) } : pickPics(CATALOG, 2);
+};
+const pickPics = (list, n) => { const ps = newestInStock(list, n).filter(p => prodPic(p)); return { pics: ps.map(prodPic), pids: ps.map(p => p.id) }; };   // photos of your newest designs, and which design each one is
 function liveSlides() {
   const today = istToday(), out = [];
   if (OFFER.live) {
@@ -1946,7 +1958,7 @@ function liveSlides() {
       theme: "cream", font: "elegant", eyebrow: "First order offer", headline: `${OFFER.pct}% off your first order`,
       msg: (OFFER.maxOff ? `Up to ${money(OFFER.maxOff)} off. ` : "") + (OFFER.minOrder ? `On orders of ${money(OFFER.minOrder)} or more. ` : "") + "Enter the code at checkout.",
       cta: "Start shopping", href: "", cat: "all", code: OFFER.code,
-      pics: newestInStock(CATALOG, 2).map(prodPic).filter(Boolean)
+      ...offerPics()
     });
   }
   for (const s of SLIDES) {
@@ -1954,7 +1966,7 @@ function liveSlides() {
     if (!s || !s.headline) continue;
     if (s.from && today < s.from) continue;
     if (s.until && today > s.until) continue;
-    let pics = (Array.isArray(s.photos) ? s.photos : []).filter(Boolean).slice(0, SLIDE_MAX_PHOTOS), href = "", cat = "all";
+    let pics = (Array.isArray(s.photos) ? s.photos : []).filter(Boolean).slice(0, SLIDE_MAX_PHOTOS), href = "", cat = "all", pids = [];
     if (s.opens === "product") {
       const p = findProduct(String(s.target || ""));
       if (!p || p.stock < 1) continue;                             // sold out or removed: the slide hides itself
@@ -1965,14 +1977,14 @@ function liveSlides() {
       const items = CATALOG.filter(p => p.category.toLowerCase() === want);
       if (!items.some(p => p.stock > 0)) continue;
       cat = items[0].category;
-      if (!pics.length) pics = newestInStock(items, 3).map(prodPic).filter(Boolean);
-    } else if (!pics.length) pics = newestInStock(CATALOG, 3).map(prodPic).filter(Boolean);
+      if (!pics.length) { const r = pickPics(items, 3); pics = r.pics; pids = r.pids; }
+    } else if (!pics.length) { const r = pickPics(CATALOG, 3); pics = r.pics; pids = r.pids; }
     const full = /^full/.test(s.layout) && Array.isArray(s.photos) && s.photos.filter(Boolean).length > 0;
-    if (full) pics = [s.photos.filter(Boolean)[0]];
+    if (full) { pics = [s.photos.filter(Boolean)[0]]; pids = []; }
     out.push({
       layout: full ? (SL_LAYOUTS.includes(s.layout) ? s.layout : "full") : "photo",
       theme: slThemeOk(s.theme) ? s.theme : "dark", font: SL_FONTS.includes(s.font) ? s.font : "elegant", eyebrow: s.eyebrow || "", headline: s.headline,
-      msg: s.msg || "", cta: s.cta || "Shop now", href, cat, code: "", pics, pos: typeof s.pos === "string" ? s.pos : ""
+      msg: s.msg || "", cta: s.cta || "Shop now", href, cat, code: "", pics, pids, pos: typeof s.pos === "string" ? s.pos : ""
     });
   }
   return out;
@@ -1987,7 +1999,7 @@ function slideHTML(s, i, n) {
     return `<a class="sl-slide sl-full ${th.cls} slf-${s.font || "elegant"}"${th.style} ${go} draggable="false" aria-label="${esc(`${s.headline}. ${side ? s.cta + ". " : ""}Slide ${i + 1} of ${n}`)}">${imgTag(sized(src, 2000), side ? "" : s.headline, 'class="sl-pic" ' + set + " " + (i === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" draggable="false"')}${ov}</a>`;
   }
   const media = k
-    ? `<div class="sl-media n${k}">${s.pics.map((src, j) => imgTag(sized(src, k === 1 ? 900 : 600), j ? "" : s.headline, (i === 0 && j === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" draggable="false" ' + slBg(src))).join("")}</div>`
+    ? `<div class="sl-media n${k}">${s.pics.map((src, j) => imgTag(sized(src, k === 1 ? 900 : 600), j ? "" : s.headline, (i === 0 && j === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async" draggable="false" ' + (!s.href && s.pids && s.pids[j] ? 'data-sl-pid="' + esc(s.pids[j]) + '" ' : "") + slBg(src))).join("")}</div>`
     : `<div class="sl-media empty"><svg class="sl-mono" viewBox="0 0 459.6 208.8" aria-hidden="true"><use href="#mg-mono"/></svg></div>`;
   const go = s.href ? `href="${esc(s.href)}"` : `href="#/" data-cat="${esc(s.cat)}"`;
   return `<a class="sl-slide ${th.cls} slf-${s.font || "elegant"}"${th.style} ${go} draggable="false" aria-label="${esc(`${s.headline}. ${s.cta}. Slide ${i + 1} of ${n}`)}">
@@ -3075,9 +3087,39 @@ function admBannersHTML() {
     </div>`;
   }).join("");
   return `<p class="adm-sub" style="margin:0 0 10px">These are the big pictures at the top of your home page. The website shows the first ${SLIDE_MAX}, in this order. A slide hides itself when its dates are over, or when the product or category it opens is sold out.</p>
-    ${offerOn ? `<div class="adm-sl-offer">The first-order offer slide (${esc(ADM.offer.code)}) shows first by itself while the offer is live.</div>` : ""}
+    ${offerOn ? `<div class="adm-sl-offer">The first-order offer slide (${esc(ADM.offer.code)}) shows first by itself while the offer is live.
+      <div class="adm-sub" style="margin-top:6px">Photos on it: <b>${esc(admOfferPicsText())}</b></div>
+      <div class="adm-acts" style="margin-top:8px"><button class="adm-btn main" data-a="offerpics">Choose designs</button>${(ADM.offer.pics || []).length ? `<button class="adm-btn" data-a="offerpicsauto">Back to automatic</button>` : ""}</div></div>` : ""}
     <div class="adm-bar"><button class="btn" data-a="slnew">+ Add slide</button></div>` +
     (cards || `<div class="empty">No slides yet. Tap "+ Add slide" to make your first one.</div>`);
+}
+const admDesigns = () => { const seen = new Set(); return ADM.products.filter(p => p.visible && !seen.has(p.code) && seen.add(p.code)); };   // one entry per design (colours share a Code)
+function admOfferPicsText() {
+  const pics = (ADM.offer && ADM.offer.pics) || [];
+  if (!pics.length) return "your 2 newest designs (automatic)";
+  return pics.map(c => { const p = ADM.products.find(x => x.code === c); return p ? p.name : c; }).join(", ");
+}
+function admOfferPicker() {
+  const cur = new Set((ADM.offer && ADM.offer.pics) || []);
+  const rows = admDesigns().map(p => `<label class="op-row"><input type="checkbox" data-a="oppick" data-code="${esc(p.code)}" ${cur.has(p.code) ? "checked" : ""}>
+    <span class="adm-thumb">${imgTag(sized(String(p.photo || "").split("|")[0].trim(), 200), p.name, 'loading="lazy" decoding="async"')}</span>
+    <span class="adm-pinfo"><b>${esc(p.name)}</b><span class="adm-sub">${esc(p.code)}${p.stock < 1 ? " · sold out (it will be skipped)" : ""}</span></span></label>`).join("");
+  const m = document.createElement("div"); m.className = "adm-modal"; m.id = "adm-modal";
+  m.innerHTML = `<div class="adm-form" id="op-form"><h3>Photos for the 10% off slide</h3>
+    <p class="adm-sub">Tick up to 3 designs. Their photos show on that slide, and tapping a photo opens that design.</p>
+    <div id="op-list">${rows || `<div class="empty">No products yet.</div>`}</div>
+    <div class="adm-err" id="op-err" role="alert"></div>
+    <div class="adm-acts"><button class="btn" type="button" data-a="offerpicssave">Save</button><button class="btn btn-outline" type="button" data-a="closeform">Cancel</button></div></div>`;
+  document.body.appendChild(m); document.body.style.overflow = "hidden";
+}
+async function admOfferPicsSave(codes) {
+  const btn = $("#op-form [data-a='offerpicssave']"); if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+  const r = await admCall({ op: "setOfferPics", codes });
+  if (btn) { btn.disabled = false; btn.textContent = "Save"; }
+  if (!r.ok) { const er = $("#op-err"); if (er) er.textContent = admError(r.error, r.message); else toast(admError(r.error, r.message)); return; }
+  ADM.offer = Object.assign({}, ADM.offer, { pics: r.pics }); admCloseForm(); admPaint();
+  toast(codes.length ? "Saved. The 10% off slide now shows these designs." : "Back to automatic: your newest designs.");
+  loadCatalog();
 }
 function admTargetOptions(opens, cur) {
   const cur0 = String(cur || ""), low = cur0.toLowerCase();
@@ -3244,6 +3286,10 @@ document.addEventListener("click", (e) => {
   else if (k === "bestauto") admBest("", false, true);
   else if (k === "add") admForm(null);
   else if (k === "edit") admForm(ADM.products.find(x => x.row === Number(a.dataset.row)));
+  else if (k === "offerpics") admOfferPicker();
+  else if (k === "offerpicsauto") admOfferPicsSave([]);
+  else if (k === "oppick") { const n = document.querySelectorAll("#op-list input:checked").length; const er = $("#op-err"); if (er) er.textContent = ""; if (n > 3) { a.checked = false; if (er) er.textContent = "Pick up to 3 designs."; } }
+  else if (k === "offerpicssave") admOfferPicsSave([...document.querySelectorAll("#op-list input:checked")].map(i => i.dataset.code));
   else if (k === "addcol") { const b = ADM.products.find(x => x.row === Number(a.dataset.row)); if (b && !b.colour) toast("First tap Edit on this product and type its colour name (for example Ruby Green). Then tap + Colour.", 5000); else if (b) { admForm(null, { ...b, row: 0, colour: "", photo: "", stock: "", visible: true }); const c = $("#pf-colour"); if (c) c.focus(); } }
   else if (k === "del") admDelete(Number(a.dataset.row));
   else if (k === "closeform") admCloseForm();
@@ -3952,6 +3998,8 @@ document.addEventListener("click", (e) => {
   const colTile = t.closest("[data-col]");
   if (colTile) { e.preventDefault(); showCollection(colTile.dataset.col); return; }
   if (t.closest("[data-col-clear]")) { e.preventDefault(); activeCollection = ""; if (!paintShop()) goHome(scrollToShop); return; }
+  const slPic = t.closest("img[data-sl-pid]");                       // tap a design's photo on a slide: open that design
+  if (slPic) { e.preventDefault(); location.hash = "#/product/" + encodeURIComponent(slPic.dataset.slPid); return; }
   const cat = t.closest("[data-cat]");
   if (cat) { e.preventDefault(); showCategory(cat.dataset.cat); return; }
   if (t.closest("[data-wish-unlink]")) { wishUnlink(); return; }
