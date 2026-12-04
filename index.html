@@ -28,7 +28,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
-<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="preconnect" href="https://lh3.googleusercontent.com">
 <!-- SPEED: the fonts load in the background, so the page can appear first (text shows in a plain font for a moment, then switches) -->
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Jost:wght@400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600&family=Jost:wght@400;500&display=swap"></noscript>
@@ -1262,8 +1263,16 @@ const resolveSrc = (src) => {
 const sized = (src, w) => typeof src === "string" ? src.replace(/(drive\.google\.com\/thumbnail\?[^"'\s]*?sz=w)\d+/, "$1" + w) : src;
 /* A banner shows the WHOLE photo (nothing is cropped). Any empty space beside it is filled with a tiny, soft copy of the same photo, so it blends in. */
 const slBg = (src) => { const t = sized(src, 24), u = t !== src && resolveSrc(t); return u && !/^data:/.test(u) ? `style="${esc(`background-image:url("${String(u).replace(/["\\()\s]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"))}")`)}"` : ""; };
-const imgTag = (src, alt, extra = "") =>
-  `<img src="${esc(resolveSrc(src) || PLACEHOLDER)}" alt="${esc(alt)}" referrerpolicy="no-referrer" ${extra} onerror="this.onerror=null;this.src='${PLACEHOLDER}'">`;
+/* A Drive photo is loaded straight from Google's image server as a smaller WebP copy (no extra redirect hop). If that ever fails, the browser falls back to the plain Drive address, and then to the placeholder. */
+const NOFAST_KEY = CONFIG.cartKey + " nofast";
+let NOFAST = (() => { try { const t = Number(localStorage.getItem(NOFAST_KEY)); return t > 0 && Date.now() - t < 864e5; } catch { return false; } })();   // the fast address failed on this phone recently: use the plain Drive one
+window.mgNoFast = () => { NOFAST = true; try { localStorage.setItem(NOFAST_KEY, String(Date.now())); } catch {} };
+const fastImg = (u) => { if (NOFAST) return ""; const m = typeof u === "string" && /^https:\/\/drive\.google\.com\/thumbnail\?id=([\w-]{10,})&sz=w(\d{2,4})$/.exec(u); return m ? `https://lh3.googleusercontent.com/d/${m[1]}=w${m[2]}-rw` : ""; };
+const IMG_ERR = `if(this.dataset.fb&&!this.dataset.tried){this.dataset.tried=1;window.mgNoFast&&window.mgNoFast();this.src=this.dataset.fb}else{this.onerror=null;this.src='${PLACEHOLDER}'}`;
+const imgTag = (src, alt, extra = "") => {
+  const u = resolveSrc(src) || PLACEHOLDER, f = fastImg(u);
+  return `<img src="${esc(f || u)}" ${f ? `data-fb="${esc(u)}" ` : ""}alt="${esc(alt)}" referrerpolicy="no-referrer" ${extra} onerror="${IMG_ERR}">`;
+};
 
 let activeCategory = "all";
 let successTimer;
@@ -3989,7 +3998,7 @@ document.addEventListener("click", (e) => {
   if (rm) { setQty(rm.dataset.remove, 0); renderCart(); return; }
 
   const zm = t.closest("[data-zoom]");
-  if (zm) { const im = zm.querySelector("img"); zoomOpen(zm.dataset.zoom, im ? im.src : ""); return; }
+  if (zm) { const im = zm.querySelector("img"); zoomOpen(zm.dataset.zoom, im ? (im.dataset.fb || im.src) : ""); return; }
   const bk = t.closest("[data-back]");
   if (bk) { e.preventDefault(); goBack("#/"); return; }
   if (t.closest("[data-drawer]")) { drawerOpen(); return; }
@@ -4047,7 +4056,7 @@ document.addEventListener("submit", (e) => {
   if (e.target.id === "wish-form") { e.preventDefault(); wishLink($("#wish-phone").value); }
   if (e.target.dataset && e.target.dataset.vp) { e.preventDefault(); verifyPhone(e.target); }
 });
-document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.zoom) { e.preventDefault(); const im = e.target.querySelector("img"); zoomOpen(e.target.dataset.zoom, im ? im.src : ""); return; }
+document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.zoom) { e.preventDefault(); const im = e.target.querySelector("img"); zoomOpen(e.target.dataset.zoom, im ? (im.dataset.fb || im.src) : ""); return; }
   if (e.key === "Enter" && e.target.id === "f-code") { e.preventDefault(); if (!APPLIED) applyCodeFromInput(); } });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && location.hash === "#/orders") refreshStatuses(); });
 
@@ -4290,10 +4299,17 @@ window.addEventListener("DOMContentLoaded", () => {
     const fw = $("#foot-wa"); if (fw) fw.href = `https://wa.me/${waNum}?text=${encodeURIComponent("Hi " + CONFIG.storeName + ", I have a question.")}`;
   }
   if (CONFIG.googleAnalyticsId) {
-    const s = document.createElement("script");
-    s.async = true;
-    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(CONFIG.googleAnalyticsId);
-    document.head.appendChild(s);
+    /* Google Analytics loads a moment after the shop is on screen (or at the first tap or scroll), so it never competes with the photos. Its events wait in a queue until then. */
+    const loadGA = () => {
+      if (loadGA.done) return; loadGA.done = true;
+      const s = document.createElement("script");
+      s.async = true;
+      s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(CONFIG.googleAnalyticsId);
+      document.head.appendChild(s);
+    };
+    ["pointerdown", "keydown", "scroll", "touchstart"].forEach(ev => addEventListener(ev, loadGA, { once: true, passive: true }));
+    const gaLater = () => setTimeout(loadGA, 1500);
+    if (document.readyState === "complete") gaLater(); else addEventListener("load", gaLater, { once: true });
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { dataLayer.push(arguments); };
     gtag("js", new Date());
