@@ -2868,7 +2868,7 @@ function admProductRow(p) {
     <div class="adm-pinfo"><b>${esc(p.name)}</b>${p.colour ? ` <span class="adm-sub">(${esc(p.colour)})</span>` : ""}
       <div class="adm-sub">${esc(p.code)} · ${esc(p.category)} · ${p.mrp > p.price ? `<s>${money(p.mrp)}</s> ` : ""}${money(p.price)}${p.visible ? "" : ' · <span class="adm-hidden">Hidden</span>'}</div></div>
     <div class="adm-stock"><button data-a="stock" data-row="${p.row}" data-d="-1" aria-label="Less">−</button><b class="${p.stock < 1 ? "out" : ""}" id="stk-${p.row}">${p.stock}</b><button data-a="stock" data-row="${p.row}" data-d="1" aria-label="More">+</button></div>
-    <div class="adm-pb"><button class="adm-btn adm-star${(ADM.best || []).includes(p.code) ? " on" : ""}" data-a="best" data-code="${esc(p.code)}" aria-pressed="${(ADM.best || []).includes(p.code)}">${(ADM.best || []).includes(p.code) ? "★ Best seller" : "☆ Best seller"}</button><button class="adm-btn" data-a="edit" data-row="${p.row}">Edit</button><button class="adm-btn danger" data-a="del" data-row="${p.row}">Delete</button></div>
+    <div class="adm-pb"><button class="adm-btn adm-star${(ADM.best || []).includes(p.code) ? " on" : ""}" data-a="best" data-code="${esc(p.code)}" aria-pressed="${(ADM.best || []).includes(p.code)}">${(ADM.best || []).includes(p.code) ? "★ Best seller" : "☆ Best seller"}</button><button class="adm-btn" data-a="addcol" data-row="${p.row}">+ Colour</button><button class="adm-btn" data-a="edit" data-row="${p.row}">Edit</button><button class="adm-btn danger" data-a="del" data-row="${p.row}">Delete</button></div>
   </div>`;
 }
 async function admBest(code, on, clear) {
@@ -2891,14 +2891,15 @@ function admStock(row, d) {
     if (r.ok) toast("Stock saved: " + p.stock); else { toast(admError(r.error, r.message)); admLoad(true); }
   }, 700);
 }
-function admForm(p) {
-  const e = p || { code: "", name: "", category: "", colour: "", price: "", mrp: 0, stock: 1, photo: "", description: "", collection: "", details: "", visible: true };
+function admForm(p, seed) {
+  const e = p || seed || { code: "", name: "", category: "", colour: "", price: "", mrp: 0, stock: 1, photo: "", description: "", collection: "", details: "", visible: true };
   const cats = [...new Set(ADM.products.map(x => x.category).filter(Boolean))], cols = [...new Set(ADM.products.map(x => x.collection).filter(Boolean))];
   ADM.photos = String(e.photo || "").split("|").map(x => x.trim()).filter(Boolean);
   const m = document.createElement("div"); m.className = "adm-modal"; m.id = "adm-modal";
   m.innerHTML = `<form class="adm-form" id="adm-form" novalidate>
-    <h3>${p ? "Edit product" : "Add product"}</h3>
-    <input type="hidden" id="pf-row" value="${p ? p.row : ""}"><input type="hidden" id="pf-ocode" value="${esc(e.code)}"><input type="hidden" id="pf-ocolour" value="${esc(e.colour)}">
+    <h3>${p ? "Edit product" : seed ? "Add another colour" : "Add product"}</h3>
+    ${seed ? `<p class="adm-sub">Same design as <b>${esc(e.name)}</b> (${esc(e.code)}). Customers will see it as ONE product with a colour choice. Type the new colour, add its photos and its stock.</p>` : ""}
+    <input type="hidden" id="pf-row" value="${p ? p.row : ""}"><input type="hidden" id="pf-ocode" value="${p ? esc(e.code) : ""}"><input type="hidden" id="pf-ocolour" value="${p ? esc(e.colour) : ""}">
     <label>Photos <span class="adm-sub">(the first is the main photo; add up to 6)</span></label>
     <div class="adm-strip" id="pf-strip"></div>
     <label class="btn btn-outline adm-upl">Add photos<input type="file" accept="image/*" multiple id="pf-file" hidden></label>
@@ -2918,6 +2919,7 @@ function admForm(p) {
     <p class="adm-err" id="pf-err"></p>
     <div class="adm-acts"><button class="btn" type="submit" id="pf-save">Save</button><button class="btn btn-outline" type="button" data-a="closeform">Cancel</button></div>
   </form>`;
+  if (seed && !p) m.dataset.addcol = "1";
   document.body.appendChild(m);
   document.body.style.overflow = "hidden";
   admPaintPhotos(); admOffPaint();
@@ -2988,6 +2990,7 @@ async function admSaveForm() {
   if (!(Number(v("pf-price")) > 0)) { err.textContent = "Enter a price above 0."; return; }
   if (!(Number(v("pf-stock")) >= 0) || v("pf-stock") === "") { err.textContent = "Enter the stock (0 or more)."; return; }
   if (v("pf-mrp") !== "" && !(Number(v("pf-mrp")) > Number(v("pf-price")))) { err.textContent = "The original price must be more than the selling price, or leave it empty."; return; }
+  if ($("#adm-modal").dataset.addcol && !v("pf-colour")) { err.textContent = "Type the new colour (for example Maroon)."; $("#pf-colour").focus(); return; }
   const btn = $("#pf-save"); btn.disabled = true; btn.textContent = "Saving…";
   const product = { row: Number(v("pf-row")) || 0, origCode: v("pf-ocode"), origColour: v("pf-ocolour"), code: v("pf-code"), name: v("pf-name"), category: v("pf-cat"), colour: v("pf-colour"),
     price: Number(v("pf-price")), mrp: v("pf-mrp") === "" ? "" : Number(v("pf-mrp")), stock: Math.floor(Number(v("pf-stock"))), photo: ADM.photos.join("|"), description: $("#pf-desc").value.trim(), collection: v("pf-col"), details: $("#pf-details").value.trim(), visible: $("#pf-vis").checked };
@@ -3241,6 +3244,7 @@ document.addEventListener("click", (e) => {
   else if (k === "bestauto") admBest("", false, true);
   else if (k === "add") admForm(null);
   else if (k === "edit") admForm(ADM.products.find(x => x.row === Number(a.dataset.row)));
+  else if (k === "addcol") { const b = ADM.products.find(x => x.row === Number(a.dataset.row)); if (b && !b.colour) toast("First tap Edit on this product and type its colour name (for example Ruby Green). Then tap + Colour.", 5000); else if (b) { admForm(null, { ...b, row: 0, colour: "", photo: "", stock: "", visible: true }); const c = $("#pf-colour"); if (c) c.focus(); } }
   else if (k === "del") admDelete(Number(a.dataset.row));
   else if (k === "closeform") admCloseForm();
   else if (k === "slposreset") { ADM.slPos = ""; admSlidePreview(); }
