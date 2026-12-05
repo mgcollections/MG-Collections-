@@ -1,0 +1,66 @@
+# MG Collections: saves a copy of your shop list (products, banners, offer) on this website once a day,
+# so a first-time visitor sees the shop instantly. The live Google Sheet answer still updates prices and stock.
+# You can also run it by hand: Actions tab > "Refresh shop snapshot" > Run workflow.
+name: Refresh shop snapshot
+
+on:
+  schedule:
+    - cron: "40 20 * * *"      # every day at 2:10 AM India time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Save the shop list
+        env:
+          FEED_URL: "https://script.google.com/macros/s/AKfycbwcDyYbs-pX4EbE6rxp18oc9XS8eGcB6rWjWUV7sCrS0iIpJ9HqnCdwsdWjZxMwA0V8/exec?action=products"
+        run: |
+          cat > snapshot.mjs <<'JS'
+          import { readFileSync, writeFileSync, existsSync } from "node:fs";
+          const url = process.env.FEED_URL + "&_=" + Date.now();
+          let feed = null;
+          for (let i = 1; i <= 4 && !feed; i++) {
+            try {
+              const r = await fetch(url, { redirect: "follow" });
+              const j = await r.json();
+              if (j && j.ok === true && Array.isArray(j.products) && j.products.length > 0 && Array.isArray(j.slides || [])) feed = j;
+              else console.log("Attempt " + i + ": the answer was not a good shop list");
+            } catch (e) { console.log("Attempt " + i + " failed: " + e.message); }
+            if (!feed) await new Promise(r => setTimeout(r, (Number(process.env.SNAP_WAIT_MS) || 8000) * i));
+          }
+          if (!feed) {                                     // never replace a good saved copy with nothing
+            console.log(existsSync("snapshot.json") ? "Could not get the shop list. Keeping the previous saved copy." : "Could not get the shop list and there is no saved copy yet.");
+            process.exit(existsSync("snapshot.json") ? 0 : 1);
+          }
+          feed.snapAt = new Date().toISOString();
+          const text = JSON.stringify(feed);
+          if (text.length > 3_000_000) { console.log("The shop list is unexpectedly large. Not saving."); process.exit(1); }
+          writeFileSync("snapshot.json", text);
+          console.log("Saved " + feed.products.length + " product rows, " + (feed.slides || []).length + " banners, " + Math.round(text.length / 1024) + " KB.");
+          JS
+          node snapshot.mjs
+          rm -f snapshot.mjs
+
+      - name: Publish the saved copy
+        run: |
+          git config user.name "mg-collections-bot"
+          git config user.email "mg-collections-bot@users.noreply.github.com"
+          git add snapshot.json
+          if git diff --cached --quiet; then
+            echo "Nothing new to save."
+          else
+            git commit -m "Refresh shop snapshot"
+            git pull --rebase --autostash
+            git push
+          fi
