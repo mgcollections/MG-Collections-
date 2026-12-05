@@ -103,6 +103,14 @@ try {
     window.__feed.catch(function () {});
   }
 } catch (e) { window.__feed = null; }
+/* SPEED: a copy of the shop list saved once a day on this website (snapshot.json, made by the free GitHub job).
+   A first-time visitor sees the shop from it at once, while the live answer from the Google Sheet is still on its way. */
+window.__snap = null;
+try {
+  if (CONFIG.sheetApiUrl && !localStorage.getItem(CONFIG.cartKey + " catalog")) {
+    window.__snap = fetch("snapshot.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+} catch (e) { window.__snap = null; }
 </script>
 
 <style>
@@ -2578,6 +2586,21 @@ function saveCatalogCache() {
 function readCatalogCache() {
   try { const f = JSON.parse(localStorage.getItem(CATALOG_CACHE_KEY)); return f && Array.isArray(f.products) && f.products.length ? f : null; } catch { return null; }
 }
+/* ----- the saved copy (snapshot.json) ----- */
+let SNAP_SIG = "", LIVE_SIG = "";
+const feedSig = (f) => { try { return JSON.stringify([(f.products || []).map(p => [p.sku, p.code, p.name, p.category, p.colour, p.price, p.mrp, p.stock, p.photo, p.collection]), f.slides || [], f.best || [], f.offer && f.offer.live ? [f.offer.code, f.offer.pct, f.offer.maxOff, f.offer.minOrder, f.offer.endsYmd, f.offer.pics] : 0, f.reviews ? [f.reviews.count, f.reviews.avg] : 0]); } catch { return ""; } };
+const snapOk = (f) => !!(f && f.ok && Array.isArray(f.products) && f.products.length && f.snapAt && Date.now() - Date.parse(f.snapAt) < 3 * 864e5);   // ignore anything missing, broken or older than 3 days
+function snapStart() {
+  const sp = window.__snap; window.__snap = null; if (!sp) return;
+  sp.then(f => {
+    if (catalogLoaded || !snapOk(f)) return;                          // the live answer was faster, or the copy is unusable: do nothing
+    applyFeed(f, true);
+    const o = f.offer;                                                // the offer is shown from the copy only while its end date has not passed
+    OFFER = o && o.live && (!o.endsYmd || String(o.endsYmd) >= istToday()) ? o : { live: false };
+    SNAP_SIG = feedSig(f);
+    refreshOfferUI(); route();
+  }).catch(() => {});
+}
 async function loadCatalog() {          // true = fresh data arrived
   if (!SHEET_MODE) return true;
   catalogLoading = true;
@@ -2593,6 +2616,7 @@ async function loadCatalog() {          // true = fresh data arrived
     if (!feed || !feed.ok || !Array.isArray(feed.products)) throw new Error("bad feed");
     applyFeed(feed);
     saveCatalogCache();
+    LIVE_SIG = feedSig(feed);
     return true;
   } catch { return false; }
   finally { catalogLoading = false; }
@@ -4319,12 +4343,14 @@ window.addEventListener("DOMContentLoaded", () => {
   // With the sheet: show the last known catalogue instantly (if any), then refresh stock in the background
   const cached = readCatalogCache();
   if (cached) { applyFeed(cached, true); route(); }
-  else { catalogLoading = true; route(); }
+  else { catalogLoading = true; route(); snapStart(); }
   loadCatalog().then(ok => {
     if (!ok) { if (!catalogLoaded) route(); return; }
     if (reconcileCart()) toast("Your cart was updated to match what's in stock");
     const h = location.hash || "#/";
     const stat = STATIC_PAGES.some(k => h === "#/" + k);
+    const same = !!SNAP_SIG && SNAP_SIG === LIVE_SIG;                 // the saved copy showed exactly what the live answer says: nothing to redraw
+    if (same) updateBadge(); else
     if (h === "#/" || h === "" || h.startsWith("#/cart") || h.startsWith("#shop") || stat) route(); else if (!cached) route(); else updateBadge();
     refreshOfferUI();
     setTimeout(wishPull, 2500);
