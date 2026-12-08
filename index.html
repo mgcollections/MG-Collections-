@@ -739,6 +739,7 @@ footer .foot-grid a:hover{color:#fff}
 .rv-card figcaption{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:10px}
 .rv-card figcaption b{color:var(--cocoa);font-size:.86rem}
 .rv-page{max-width:540px}
+.mg-page{padding-top:30px;padding-bottom:50px}.mg-card{text-align:center}.mg-card h3{font-size:1.6rem;margin:0 0 8px}.mg-card .btn{display:block;margin-top:12px;text-decoration:none}.mg-card .hint{margin:12px 0 0}.mg-sum{line-height:1.6}.mg-card .tick{width:54px;height:54px;border-radius:50%;background:#2e7d4f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.8rem}
 .star-pick{display:flex;gap:0;margin:4px 0 8px}
 .star-pick button{background:none;border:0;font-size:2.4rem;line-height:1;color:var(--line);min-width:48px;min-height:48px;padding:0}
 .star-pick button.on{color:var(--gold)}
@@ -3839,6 +3840,78 @@ async function submitReview(form) {
   } catch { err.textContent = "Couldn't reach the shop. Please check your internet and try again."; btn.disabled = false; btn.textContent = "Send review"; }
 }
 
+/* ---------- The owner's order links (Confirm / Payment received / Cancel in the order email) open here: #/manage?id=..&status=..&t=.. ---------- */
+const MANAGE = { key: "", d: null, err: "", busy: false };
+function manageParams() {
+  const o = {}, q = location.hash.indexOf("?") >= 0 ? location.hash.slice(location.hash.indexOf("?") + 1) : "";
+  q.split("&").forEach(p => { const i = p.indexOf("="); if (i > 0) { try { o[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } catch { /* ignore a broken piece */ } } });
+  return o;
+}
+async function manageCall(step) {
+  const q = manageParams();
+  const r = await fetch(CONFIG.sheetApiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "manage", step, id: q.id || "", status: q.status || "", t: q.t || "" }) });
+  return r.json();
+}
+function manageShell(inner) {
+  app.innerHTML = `<div class="container rv-page mg-page"><div class="form-card mg-card">${inner}</div></div>`;
+}
+function manageView() {
+  const d = MANAGE.d, q = manageParams();
+  if (MANAGE.err) return manageShell(`<h3>${d && d.error === "invalid" ? "Link not valid" : "Something went wrong"}</h3><p>${esc(MANAGE.err)}</p>${MANAGE.retry ? `<button class="btn btn-block" type="button" data-manage-retry>Try again</button>` : ""}<a class="btn btn-outline btn-block" href="#/admin">Open Admin page</a>`);
+  if (!d) return manageShell(`<h3>Checking this order…</h3><p class="hint">One moment please.</p>`);
+  const st = d.status, cancel = st === "Cancelled";
+  const summary = `<p class="mg-sum"><b>${esc(d.id)}</b> - ${esc(d.name)}<br>Total: ${esc(d.total)}<br><small>Current status: ${esc(d.current)}</small></p>`;
+  const steps = () => {
+    let h = "";
+    if (d.wa && /^https:\/\/wa\.me\//.test(d.wa)) h += `<a class="btn btn-wa btn-block" href="${esc(d.wa)}" rel="noopener">${esc(d.waLabel || "Message customer on WhatsApp")}</a>` + (st === "Confirmed" || cancel ? `<p class="hint">WhatsApp opens with the message already written. Just press Send.</p>` : "");
+    (d.next || []).forEach(n => { h += `<a class="btn btn-block" href="#/manage?id=${encodeURIComponent(d.id)}&status=${encodeURIComponent(n.status)}&t=${encodeURIComponent(n.t)}">Next: mark ${esc(n.status)}</a>`; });
+    return h;
+  };
+  const mail = d.willEmail ? "The customer will be emailed." : "No email is sent for this status; use the WhatsApp button afterwards.";
+  if (d.state === "cancelled") return manageShell(`<h3>Order already cancelled</h3>${summary}<p>A cancelled order cannot be re-opened from a link (its stock was already returned).</p><a class="btn btn-outline btn-block" href="#/admin">Open Admin page</a>`);
+  if (d.state === "already") return manageShell(`<h3>Already ${esc(st)}</h3>${summary}${steps()}`);
+  if (d.state === "done") {
+    const n = d.notified === "emailed" ? "The customer was emailed." : d.notified === "skipped" ? "<b>Your daily email limit is low, so the customer was NOT emailed.</b> Tap the green WhatsApp button below to send them this message." : "No email was sent for this status. Use the WhatsApp button below to tell the customer.";
+    return manageShell(`<div class="tick" style="margin:0 auto 12px">✓</div><h3>Done: ${esc(st)}</h3>${summary}<p>${n}</p>${steps()}`);
+  }
+  return manageShell(`<h3>${cancel ? "Cancel order?" : "Mark " + esc(st) + " order?"}</h3>${summary}<button class="btn btn-block${cancel ? " btn-danger" : " btn-wa"}" type="button" data-manage-go${MANAGE.busy ? " disabled" : ""}>${MANAGE.busy ? "Please wait…" : cancel ? "Yes, cancel this order" : "Yes, mark as " + esc(st)}</button><p class="hint">${cancel ? "The stock goes back. " : ""}${mail}</p>`);
+}
+async function manageLoad() {
+  const key = location.hash;
+  MANAGE.key = key; MANAGE.d = null; MANAGE.err = ""; MANAGE.retry = false; MANAGE.busy = false;
+  manageView();
+  const q = manageParams();
+  if (!q.id || !q.status || !q.t || !SHEET_MODE) { MANAGE.d = { error: "invalid" }; MANAGE.err = "This link is not valid. Please use the link from the latest email, or change the status in your sheet."; manageView(); return; }
+  try {
+    const res = await manageCall("info");
+    if (MANAGE.key !== key) return;
+    if (!res || !res.ok) { MANAGE.d = res || {}; MANAGE.err = (res && res.message) || "Sorry, this did not work. Please try again."; MANAGE.retry = !(res && (res.error === "invalid" || res.error === "notfound")); }
+    else MANAGE.d = res;
+  } catch { if (MANAGE.key !== key) return; MANAGE.err = "Couldn't reach the shop. Please check your internet and try again."; MANAGE.retry = true; }
+  manageView();
+}
+async function manageApply() {
+  if (MANAGE.busy || !MANAGE.d) return;
+  const key = MANAGE.key;
+  MANAGE.busy = true; manageView();
+  try {
+    const res = await manageCall("apply");
+    if (MANAGE.key !== key) return;
+    MANAGE.busy = false;
+    if (!res || !res.ok) { MANAGE.err = (res && res.message) || "Sorry, this did not work. Please try again."; MANAGE.retry = true; MANAGE.d = res || {}; }
+    else MANAGE.d = res;
+  } catch {
+    if (MANAGE.key !== key) return;
+    MANAGE.busy = false; MANAGE.err = "Couldn't reach the shop, so we are not sure the change was saved. Tap Try again: it checks first and is safe."; MANAGE.retry = true;
+  }
+  manageView();
+}
+function renderManage() {
+  setPage("Order");
+  if (MANAGE.key === location.hash) { manageView(); return; }          // the page was redrawn (the shop finished loading behind it): keep what is shown
+  manageLoad();
+}
+
 /* ---------- Sold out: "Notify me" (opens WhatsApp with the message ready) ---------- */
 function notifyHref(p, v) {
   const wa = waDigits(); if (!wa) return "";
@@ -3955,7 +4028,9 @@ function route() {
   curHash = hash;
   if (hash === "#/" || /^#\/product\//.test(hash)) lastShopHash = hash;
   const parts = hash.replace(/^#\/?/, "").split("/");
-  document.body.classList.toggle("on-admin", parts[0] === "admin");
+  const isManage = /^#\/manage(\?|$)/.test(hash);
+  document.body.classList.toggle("on-admin", parts[0] === "admin" || isManage);
+  if (isManage) { renderManage(); updateBadge(); window.scrollTo(0, 0); return; }
   if (SHEET_MODE && !catalogLoaded && !STATIC_PAGES.includes(parts[0]) && parts[0] !== "orders" && parts[0] !== "admin" && parts[0] !== "review") { renderCatalogWait(); updateBadge(); return; }
   if (parts[0] === "product" && parts[1]) renderProduct(decodeURIComponent(parts[1]));
   else if (parts[0] === "cart") { renderCart(); warmServer(); }
@@ -4002,6 +4077,8 @@ document.addEventListener("click", (e) => {
   const cYes = t.closest("[data-cancel-yes]"); if (cYes) { doCancel(cYes.dataset.cancelYes); return; }
   if (t.closest("[data-refresh-status]")) { liveFailed = false; refreshStatuses().then(() => toast("Status updated")); return; }
   if (t.closest("[data-more-reviews]")) { showAllReviews = true; const h = $("#reviews"); if (h) { h.outerHTML = homeReviewsHTML(); } return; }
+  if (t.closest("[data-manage-go]")) { manageApply(); return; }
+  if (t.closest("[data-manage-retry]")) { manageLoad(); return; }
   const star = t.closest("[data-star]");
   if (star) { reviewRating = Number(star.dataset.star); paintStars(); return; }
   const add = t.closest("[data-add]");
@@ -4382,7 +4459,7 @@ window.addEventListener("DOMContentLoaded", () => {
     fl.style.display = "flex";
     const fw = $("#foot-wa"); if (fw) fw.href = `https://wa.me/${waNum}?text=${encodeURIComponent("Hi " + CONFIG.storeName + ", I have a question.")}`;
   }
-  if (CONFIG.googleAnalyticsId) {
+  if (CONFIG.googleAnalyticsId && !/^#\/manage(\?|$)/.test(location.hash)) {      // never on the owner's order-link page (its address holds a private key)
     /* Google Analytics loads a moment after the shop is on screen (or at the first tap or scroll), so it never competes with the photos. Its events wait in a queue until then. */
     const loadGA = () => {
       if (loadGA.done) return; loadGA.done = true;
