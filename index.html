@@ -1253,6 +1253,8 @@ function buildCatalog(rows) {         // sheet way: one row per colour, same cod
     if (!p.details && r.details) p.details = String(r.details).slice(0, 700);
     const pics = String(r.photo || "").split("|").map(x => x.trim()).filter(Boolean);     // several photos in one cell: first = main, the rest = gallery
     p.extraImages = (p.extraImages || []).concat(pics.slice(1));
+    p.imgOwners = p.imgOwners || {};
+    pics.forEach(im => { (p.imgOwners[im] = p.imgOwners[im] || []).includes(r.sku) || p.imgOwners[im].push(r.sku); });     // which colour each photo belongs to, so choosing a photo can choose its colour
     p.variants.push({ sku: r.sku, colour: r.colour || "", price: Number(r.price), stock: Math.max(0, Number(r.stock) || 0), photo: pics[0] || "", mrp: Number(r.mrp) > Number(r.price) ? Math.round(Number(r.mrp)) : 0 });
   });
   return [...byCode.values()].map(finishProduct);
@@ -2150,6 +2152,17 @@ function slInit() {
   slSchedule();
 }
 document.addEventListener("visibilitychange", slSchedule);
+/* Swipe the big product photo left or right to see the next or previous photo (and its colour) */
+let pdpSw = null;
+document.addEventListener("touchstart", e => { const g = e.target.closest && e.target.closest("#gallery-main"); const t = e.touches[0]; pdpSw = g && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+document.addEventListener("touchend", e => {
+  const s0 = pdpSw; pdpSw = null; if (!s0) return;
+  const t = e.changedTouches[0], dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+  if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const p = currentProduct(); if (!p || p.images.length < 2) return;
+  const n = Math.min(p.images.length - 1, Math.max(0, galleryIndex + (dx < 0 ? 1 : -1)));
+  if (n !== galleryIndex) showPdpPhoto(p, n);
+}, { passive: true });
 window.addEventListener("resize", () => {
   clearTimeout(SL.rs);
   SL.rs = setTimeout(() => { slSize(); slBand(); if (SL.track) SL.track.scrollLeft = SL.i * slWidth(); }, 150);
@@ -2164,7 +2177,7 @@ function pdpPriceHTML(v) {
   const pct = Math.max(1, Math.round((v.mrp - v.price) / v.mrp * 100));
   return `${priceHTML(v.price, v.mrp)} <span class="pdp-off">${pct}% off</span><div class="save-line">You save ${money(v.mrp - v.price)}</div>`;
 }
-function paintVariant() {
+function paintVariant(showPic) {
   const p = currentProduct(); if (!p || !$("#pdp-price")) return;
   const v = selectedVariant(p);
   selectedSku = v.sku;
@@ -2184,11 +2197,20 @@ function paintVariant() {
   if (nw && nl) { const h = out ? notifyHref(p, v) : ""; nw.hidden = !h; if (h) nl.href = h; }
   document.querySelectorAll("[data-colour]").forEach(el => el.classList.toggle("active", el.dataset.colour === v.sku));
   const lbl = $("#colour-name"); if (lbl) lbl.textContent = v.colour;
-  if (v.photo) {
-    const idx = p.images.indexOf(v.photo);
-    $("#gallery-main").innerHTML = imgTag(v.photo, variantName(p, v));
+  const pic = showPic || v.photo;                  // a colour button shows that colour's main photo; picking a photo shows exactly that photo
+  if (pic) {
+    const idx = p.images.indexOf(pic);
+    $("#gallery-main").innerHTML = imgTag(pic, variantName(p, v));
+    if (idx >= 0) galleryIndex = idx;
     document.querySelectorAll("[data-thumb]").forEach(el => el.classList.toggle("active", Number(el.dataset.thumb) === idx));
   }
+}
+/* Shows photo number i. If the photo belongs to another colour, that colour gets selected too (like Myntra or Amazon), so Add to Cart and Buy Now take the colour that is on screen. */
+function showPdpPhoto(p, i) {
+  const im = p.images[i]; if (!im) return;
+  const owners = (p.imgOwners && p.imgOwners[im]) || [];
+  if (owners.length && !owners.includes(selectedSku)) { selectedSku = owners[0]; productQty = 1; }
+  paintVariant(im);
 }
 function renderProduct(id) {
   const p = findProduct(id);
@@ -2215,10 +2237,10 @@ function renderProduct(id) {
           <span class="cat">${esc(p.category)}</span>
           <h1>${esc(p.name)}</h1>
           <div class="price" id="pdp-price">${pdpPriceHTML(v0)}</div>
-          <p class="desc">${esc(p.description)}</p>
           ${hasColours ? `<div class="colour-label">Colour: <strong id="colour-name">${esc(v0.colour)}</strong></div>
           <div class="colours">${p.variants.map(v => `<button type="button" class="colour ${v.stock < 1 ? "gone" : ""}" data-colour="${esc(v.sku)}" title="${v.stock < 1 ? "Out of stock" : ""}">${esc(v.colour || "Standard")}</button>`).join("")}</div>` : ""}
           <div class="stock" id="pdp-stock"></div>
+          <p class="desc">${esc(p.description)}</p>
           <div id="pdp-nudge"></div>
           <div class="notify-wrap" id="notify-wrap" hidden><a class="btn btn-outline btn-block" id="pdp-notify" target="_blank" rel="noopener" href="#" style="text-align:center">Notify me when it's back</a><p>Tap it and WhatsApp opens with the message ready. We'll tell you when it is back.</p></div>
           <p class="hint" style="margin:-8px 0 16px">${esc(deliveryTimeText())} Delivery charges are in the box below, and shown in full before you pay.</p>
@@ -4047,8 +4069,7 @@ document.addEventListener("click", (e) => {
   const thumb = t.closest("[data-thumb]");
   if (thumb) {
     const p = currentProduct();
-    $("#gallery-main").innerHTML = imgTag(p.images[Number(thumb.dataset.thumb)], p.name);
-    document.querySelectorAll("[data-thumb]").forEach(el => el.classList.toggle("active", el === thumb));
+    if (p) showPdpPhoto(p, Number(thumb.dataset.thumb));
     return;
   }
   const cq = t.closest("[data-cq]");
