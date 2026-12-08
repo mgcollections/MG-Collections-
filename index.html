@@ -739,6 +739,7 @@ footer .foot-grid a:hover{color:#fff}
 .rv-card figcaption{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:10px}
 .rv-card figcaption b{color:var(--cocoa);font-size:.86rem}
 .rv-page{max-width:540px}
+.adm-cat{display:flex;gap:14px;align-items:center}.adm-cat-pic{flex:0 0 76px;width:76px;height:76px;border-radius:50%;overflow:hidden;background:var(--sand);border:1px solid var(--line)}.adm-cat-pic img{width:100%;height:100%;object-fit:cover;display:block}.adm-cat-body{min-width:0;flex:1}.adm-cat-msg{color:var(--clay-dark);min-height:1em}
 .mg-page{padding-top:30px;padding-bottom:50px}.mg-card{text-align:center}.mg-card h3{font-size:1.6rem;margin:0 0 8px}.mg-card .btn{display:block;margin-top:12px;text-decoration:none}.mg-card .hint{margin:12px 0 0}.mg-sum{line-height:1.6}.mg-card .tick{width:54px;height:54px;border-radius:50%;background:#2e7d4f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.8rem}
 .star-pick{display:flex;gap:0;margin:4px 0 8px}
 .star-pick button{background:none;border:0;font-size:2.4rem;line-height:1;color:var(--line);min-width:48px;min-height:48px;padding:0}
@@ -1126,7 +1127,8 @@ footer .foot-grid a:hover{color:#fff}
 .cc-pic{display:block;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--sand);border:1px solid var(--line)}
 .cc-pic img{width:100%;height:100%;object-fit:cover;display:block}
 .cc-name{display:block;margin-top:8px;font-size:.78rem;line-height:1.25;font-weight:500;letter-spacing:.01em}
-.cc-all{text-align:center;margin:6px 0 0;font-size:.85rem}.cc-all a{color:var(--cocoa);text-decoration:underline;text-underline-offset:3px}
+.cc-all{text-align:center;margin:6px 0 0;font-size:.85rem}.cc-all button{border:0;background:none;padding:6px 10px;font:inherit;color:var(--cocoa);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cat-circles.open{flex-wrap:wrap;justify-content:center;overflow:visible;row-gap:18px;margin:0;padding:2px 0 6px}.cat-circles.open .cat-circle{margin:0}
 @media(min-width:481px){.cat-circles{gap:24px;margin:0;padding:2px 0 6px}.cat-circle{flex-basis:130px}.cc-name{font-size:.95rem;margin-top:10px}}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='40' fill='%2307383f'/%3E%3Cg transform='translate(0.52 22.70) scale(0.3568)'%3E%3Cpath d='M73.3 267.33 75.73 151.23Q66.28 134.49 51.7 134.49Q50.89 134.49 50.89 132.87Q50.89 131.25 51.7 131.25Q56.83 131.25 62.63 131.52Q68.44 131.79 72.49 131.79Q78.43 131.79 83.16 131.52Q87.88 131.25 90.58 131.25Q94.36 131.25 96.38 133.81Q98.41 136.38 103 145.29L162.4 261.66L216.13 138Q217.75 134.49 219.64 132.87Q221.53 131.25 224.23 131.25Q226.66 131.25 229.5 131.52Q232.33 131.79 236.38 131.79Q244.48 131.79 250.15 131.52Q255.82 131.25 261.22 131.25Q262.03 131.25 262.03 132.87Q262.03 134.49 261.22 134.49Q248.8 134.49 242.86 139.08Q236.92 143.67 237.46 154.74L243.4 278.13Q243.94 285.96 245.43 290.01Q246.91 294.06 251.37 295.41Q255.82 296.76 264.46 296.76Q265 296.76 265 298.38Q265 300 264.46 300Q257.44 300 248.8 299.73Q240.16 299.46 230.71 299.46Q221.26 299.46 213.03 299.73Q204.79 300 198.04 300Q197.5 300 197.5 298.38Q197.5 296.76 198.04 296.76Q211 296.76 214.78 293.25Q218.56 289.74 217.75 278.13L212.35 163.11L154.84 298.11Q154.57 299.19 152.68 299.19Q150.79 299.19 150.25 298.11L82.75 164.73L80.32 267.33Q80.05 281.64 85.85 289.2Q91.66 296.76 103.27 296.76Q104.08 296.76 104.08 298.38Q104.08 300 103.27 300Q97.33 300 91.12 299.73Q84.91 299.46 77.08 299.46Q68.98 299.46 62.37 299.73Q55.75 300 49.81 300Q49 300 49 298.38Q49 296.76 49.81 296.76Q60.88 296.76 66.95 289.2Q73.03 281.64 73.3 267.33Z M434.36 303.24Q410.87 303.24 392.38 296.36Q373.88 289.47 361.05 277.46Q348.23 265.44 341.62 249.78Q335 234.12 335 216.03Q335 196.32 342.83 180.25Q350.66 164.19 364.7 152.58Q378.74 140.97 397.64 134.62Q416.54 128.28 438.95 128.28Q452.18 128.28 465 130.44Q477.83 132.6 485.93 136.65Q488.63 137.73 489.03 138.4Q489.44 139.08 489.71 142.86L493.22 178.23Q493.22 179.04 491.87 179.31Q490.52 179.58 489.98 178.77Q487.82 172.02 483.1 164.19Q478.37 156.36 471.08 149.47Q463.79 142.59 453.66 138Q443.54 133.41 430.31 133.41Q411.68 133.41 396.56 142.86Q381.44 152.31 372.53 169.59Q363.62 186.87 363.62 210.9Q363.62 229.53 369.02 245.32Q374.42 261.12 384.54 273.27Q394.67 285.42 408.98 292.17Q423.29 298.92 441.11 298.92Q452.18 298.92 458.93 296.22Q465.68 293.52 468.65 286.37Q471.62 279.21 471.62 265.98Q471.62 253.02 470.13 246.94Q468.65 240.87 462.71 238.98Q456.77 237.09 443.54 237.09Q441.92 237.09 441.92 234.93Q441.92 232.77 443.27 232.77Q461.63 233.85 476.35 233.99Q491.06 234.12 507.26 233.31Q508.34 233.31 508.61 235.2Q508.61 236.55 508.07 236.82Q507.8 237.09 507.26 237.09Q502.13 236.82 499.7 238.84Q497.27 240.87 496.59 247.62Q495.92 254.37 495.92 268.68Q495.92 277.59 496.46 281.91Q497 286.23 497.4 288.25Q497.81 290.28 497.81 292.44Q497.81 294.06 497.27 294.6Q496.73 295.14 494.84 295.68Q480.53 298.92 464.6 301.08Q448.67 303.24 434.36 303.24Z' fill='%23f2e8d5'/%3E%3Cpath d='M300.0,115.2 L300.0,318.0' stroke='%23d9b873' stroke-width='8.97' fill='none'/%3E%3C/g%3E%3C/svg%3E">
@@ -1232,7 +1234,7 @@ const cartSavings = () => cartDetailed().reduce((t, i) => t + saveOf(i.variant, 
 /* ---------- Catalogue: designs (products) with colour variants ----------
    product = { id: code, name, category, description, images[], variants: [{ sku, colour, price, stock, photo }], price (lowest), stock (total) }
    The cart stores the variant's sku. */
-let CATALOG = [], BEST = [];
+let CATALOG = [], BEST = [], COVERS = {};
 const SHEET_MODE = !!CONFIG.sheetApiUrl;
 const CATALOG_CACHE_KEY = CONFIG.cartKey + " catalog";
 function finishProduct(p) {
@@ -1601,9 +1603,9 @@ function categoryTilesHTML() {
   CATALOG.forEach(p => { if (!by.has(p.category)) by.set(p.category, []); by.get(p.category).push(p); });
   return `<div class="cat-circles">` + [...by].map(([c, list]) => {
     const lead = list.find(x => x.stock > 0) || list[0];
-    const pic = firstAvailable(lead).photo || lead.images[0];
+    const pic = (typeof COVERS[c] === "string" && COVERS[c]) || firstAvailable(lead).photo || lead.images[0];
     return `<button class="cat-circle" data-cat="${esc(c)}" aria-label="${esc(c)}"><span class="cc-pic">${imgTag(sized(pic, 300), c, 'loading="lazy" decoding="async"')}</span><span class="cc-name">${esc(c)}</span></button>`;
-  }).join("") + `</div><p class="cc-all"><a href="#shop" data-scroll>View all designs</a></p>`;
+  }).join("") + `</div>${by.size > 4 ? `<p class="cc-all"><button type="button" data-cc-toggle aria-expanded="false">View all categories</button></p>` : ""}`;
 }
 function heroPicHTML() {
   if (CONFIG.heroImage) return imgTag(CONFIG.heroImage, CONFIG.storeName, 'decoding="async"');
@@ -2591,6 +2593,7 @@ let catalogLoaded = false, catalogLoading = false;
 function applyFeed(feed, fromCache) {
   CATALOG = buildCatalog(feed.products || []);
   SLIDES = Array.isArray(feed.slides) ? feed.slides : [];
+  COVERS = feed.covers && typeof feed.covers === "object" && !Array.isArray(feed.covers) ? feed.covers : {};
   BEST = Array.isArray(feed.best) ? feed.best.filter(x => typeof x === "string" && x).slice(0, 8) : [];
   if (!fromCache) wishPrune();
   REVIEWS = feed.reviews && Array.isArray(feed.reviews.list) ? feed.reviews : { count: 0, avg: 0, list: [] };
@@ -2626,7 +2629,7 @@ function readCatalogCache() {
 }
 /* ----- the saved copy (snapshot.json) ----- */
 let SNAP_SIG = "", LIVE_SIG = "";
-const feedSig = (f) => { try { return JSON.stringify([(f.products || []).map(p => [p.sku, p.code, p.name, p.category, p.colour, p.price, p.mrp, p.stock, p.photo, p.collection]), f.slides || [], f.best || [], f.offer && f.offer.live ? [f.offer.code, f.offer.pct, f.offer.maxOff, f.offer.minOrder, f.offer.endsYmd, f.offer.pics] : 0, f.reviews ? [f.reviews.count, f.reviews.avg] : 0]); } catch { return ""; } };
+const feedSig = (f) => { try { return JSON.stringify([(f.products || []).map(p => [p.sku, p.code, p.name, p.category, p.colour, p.price, p.mrp, p.stock, p.photo, p.collection]), f.slides || [], f.best || [], f.covers || {}, f.offer && f.offer.live ? [f.offer.code, f.offer.pct, f.offer.maxOff, f.offer.minOrder, f.offer.endsYmd, f.offer.pics] : 0, f.reviews ? [f.reviews.count, f.reviews.avg] : 0]); } catch { return ""; } };
 const snapOk = (f) => !!(f && f.ok && Array.isArray(f.products) && f.products.length && f.snapAt && Date.now() - Date.parse(f.snapAt) < 3 * 864e5);   // ignore anything missing, broken or older than 3 days
 function snapStart() {
   const sp = window.__snap; window.__snap = null; if (!sp) return;
@@ -2669,7 +2672,7 @@ function renderCatalogWait() {
 }
 
 /* ---------- Owner Admin page (#/admin): products, stock and orders, no need to open the sheet ---------- */
-const ADM = { best: [], photos: [], slPhotos: [], slides: [], pw: "", loaded: false, tab: "orders", filter: "active", q: "", products: [], orders: [], err: "", timers: {}, sel: new Set(), busy: "" };
+const ADM = { covers: {}, best: [], photos: [], slPhotos: [], slides: [], pw: "", loaded: false, tab: "orders", filter: "active", q: "", products: [], orders: [], err: "", timers: {}, sel: new Set(), busy: "" };
 try { ADM.pw = sessionStorage.getItem("mg-admin") || ""; } catch {}
 const ADM_NEXT = { New: ["Confirmed", "Cancelled"], Confirmed: ["Paid", "Shipped", "Cancelled"], Paid: ["Shipped", "Cancelled"], Shipped: ["Delivered", "Cancelled"], Delivered: [], Cancelled: [] };
 const ADM_BULK = { Confirmed: ["New"], Shipped: ["Confirmed", "Paid"], Delivered: ["Shipped"] };      // which orders each bulk button can move (same rule as the server)
@@ -2762,7 +2765,7 @@ async function admLoad(quiet) {
     if (quiet) { toast(ADM.err); return false; }
     renderAdmin(); return false;
   }
-  ADM.products = r.products; ADM.orders = r.orders; ADM.emailsLeft = r.emailsLeft; ADM.reviews = r.reviews || []; ADM.slides = r.slides || []; ADM.best = Array.isArray(r.best) ? r.best : []; ADM.offer = r.offer || null; ADM.loaded = true; ADM.err = ""; waPrune();
+  ADM.products = r.products; ADM.orders = r.orders; ADM.emailsLeft = r.emailsLeft; ADM.reviews = r.reviews || []; ADM.slides = r.slides || []; ADM.best = Array.isArray(r.best) ? r.best : []; ADM.covers = r.covers && typeof r.covers === "object" ? r.covers : {}; ADM.offer = r.offer || null; ADM.loaded = true; ADM.err = ""; waPrune();
   try { sessionStorage.setItem("mg-admin", ADM.pw); } catch {}
   if (quiet) { admPaint(); return true; }
   renderAdmin(); return true;
@@ -2784,7 +2787,8 @@ function renderAdmin() {
     <div class="adm-tabs"><button class="${ADM.tab === "orders" ? "on" : ""}" data-a="tab" data-v="orders">Orders${admNewCount() ? ` <span class="adm-dot">${admNewCount()}</span>` : ""}</button>
     <button class="${ADM.tab === "products" ? "on" : ""}" data-a="tab" data-v="products">Products</button>
     <button class="${ADM.tab === "reviews" ? "on" : ""}" data-a="tab" data-v="reviews">Reviews${admPendingReviews() ? ` <span class="adm-dot">${admPendingReviews()}</span>` : ""}</button>
-    <button class="${ADM.tab === "banners" ? "on" : ""}" data-a="tab" data-v="banners">Banners</button></div>
+    <button class="${ADM.tab === "banners" ? "on" : ""}" data-a="tab" data-v="banners">Banners</button>
+    <button class="${ADM.tab === "cats" ? "on" : ""}" data-a="tab" data-v="cats">Categories</button></div>
     <div id="adm-body"></div></div>`;
   admPaint();
 }
@@ -2795,7 +2799,7 @@ function admPaint() {
   const nc = admNewCount(); const ob = document.querySelector('.adm-tabs [data-v="orders"]'); if (ob) ob.innerHTML = "Orders" + (nc ? ` <span class="adm-dot">${nc}</span>` : "");
   const pr = admPendingReviews(); const rb = document.querySelector('.adm-tabs [data-v="reviews"]'); if (rb) rb.innerHTML = "Reviews" + (pr ? ` <span class="adm-dot">${pr}</span>` : "");
   const of = $("#adm-offer"); if (of) of.innerHTML = admOfferHTML();
-  body.innerHTML = ADM.tab === "orders" ? admOrdersHTML() : ADM.tab === "reviews" ? admReviewsHTML() : ADM.tab === "banners" ? admBannersHTML() : admProductsHTML();
+  body.innerHTML = ADM.tab === "orders" ? admOrdersHTML() : ADM.tab === "reviews" ? admReviewsHTML() : ADM.tab === "banners" ? admBannersHTML() : ADM.tab === "cats" ? admCatsHTML() : admProductsHTML();
   if (ADM.tab === "orders") admBulkBar();
 }
 const admPendingReviews = () => (ADM.reviews || []).filter(r => r.status === "Pending").length;
@@ -3029,7 +3033,11 @@ function admCompress(file, max = 1000, shape) {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
       const c = document.createElement("canvas"), g = c.getContext("2d");
-      if (shape === "tall") {
+      if (shape === "square") {             // category cover: the middle of the picture, as a square (the website shows it as a circle)
+        const side = Math.min(img.width, img.height), k = Math.min(1, max / side);
+        c.width = c.height = Math.round(side * k);
+        g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
+      } else if (shape === "tall") {
         let bw = Math.max(img.width, img.height * 0.8), bh = bw * 1.25;
         const k = Math.min(1, 1000 / bw, 1250 / bh);
         c.width = Math.round(bw * k); c.height = Math.round(bh * k);
@@ -3134,6 +3142,42 @@ function admSlideOpensText(s) {
   if (s.opens === "product") { const p = admGroups().find(x => x.code === s.target); return "Opens: " + (p ? p.name : s.target) + " (product)"; }
   if (s.opens === "category") return "Opens: " + s.target + " (category)";
   return "Opens: all jewellery";
+}
+/* ---- Categories: the round cover photo of each category on the home page ---- */
+function admCatList() {
+  const m = new Map();
+  ADM.products.forEach(p => { if (!p.category || p.visible === false) return; if (!m.has(p.category)) m.set(p.category, []); m.get(p.category).push(p); });
+  return [...m];
+}
+function admCatsHTML() {
+  const list = admCatList();
+  const rows = list.map(([c, ps]) => {
+    const own = ADM.covers[c], lead = ps.find(x => x.stock > 0) || ps[0], auto = String(lead.photo || "").split("|")[0].trim();
+    const pic = own || auto;
+    return `<div class="adm-card adm-cat"><div class="adm-cat-pic">${pic ? imgTag(sized(pic, 200), c) : ""}</div>
+      <div class="adm-cat-body"><b>${esc(c)}</b><div class="adm-sub">${ps.length} design${ps.length > 1 ? "s" : ""} · ${own ? "Your cover photo" : "Automatic: photo of a design"}</div>
+      <div class="adm-acts" style="margin-top:8px"><label class="adm-btn main adm-upl">${own ? "Change cover photo" : "Add cover photo"}<input type="file" accept="image/*" class="cc-file" data-cat="${esc(c)}" hidden></label>${own ? `<button class="adm-btn" data-a="ccauto" data-cat="${esc(c)}">Back to automatic</button>` : ""}</div>
+      <div class="adm-sub adm-cat-msg" data-cat-msg="${esc(c)}"></div></div></div>`;
+  }).join("");
+  return `<p class="adm-sub" style="margin:0 0 10px">These round pictures are the "Shop by category" circles on your home page (phones and tablets). The middle of the photo is shown, so put the main item in the centre. New categories appear here by themselves once a product uses them.</p>${rows || '<div class="empty">No categories yet. Add products first.</div>'}`;
+}
+async function admCoverSave(cat, body, msg, label) {
+  if (msg) msg.textContent = label;
+  const r = await admCall(Object.assign({ op: "setCover", category: cat }, body));
+  if (!r.ok) { if (msg) msg.textContent = admError(r.error, r.message); return false; }
+  ADM.covers = r.covers || {}; COVERS = Object.assign({}, ADM.covers);
+  return true;
+}
+async function admCoverPick(cat, file) {
+  if (!file) return;
+  const msg = document.querySelector('[data-cat-msg="' + cat.replace(/"/g, '\\"') + '"]');
+  if (msg) msg.textContent = "Uploading…";
+  try {
+    const data = await admCompress(file, 600, "square");
+    const up = await admCall({ op: "uploadPhoto", name: "cover-" + cat, mime: "image/jpeg", data });
+    if (!up.ok) { if (msg) msg.textContent = admError(up.error, up.message); return; }
+    if (await admCoverSave(cat, { url: up.url }, msg, "Saving…")) { admPaint(); toast("Cover photo saved ✓"); }
+  } catch { if (msg) msg.textContent = "Could not read that photo. Try a JPG or PNG."; }
 }
 function admBannersHTML() {
   const list = ADM.slides || [];
@@ -3386,6 +3430,7 @@ document.addEventListener("click", (e) => {
   else if (k === "stock") admStock(Number(a.dataset.row), Number(a.dataset.d));
   else if (k === "best") { const c = a.dataset.code; admBest(c, !(ADM.best || []).includes(c)); }
   else if (k === "bestauto") admBest("", false, true);
+  else if (k === "ccauto") { const c = a.dataset.cat; admCoverSave(c, { clear: true }, null, "").then(ok => { if (ok) { admPaint(); toast("Back to automatic ✓"); } else toast("Could not save. Try again.", 3000); }); }
   else if (k === "add") admForm(null);
   else if (k === "edit") admForm(ADM.products.find(x => x.row === Number(a.dataset.row)));
   else if (k === "offerpics") admOfferPicker();
@@ -3433,6 +3478,7 @@ document.addEventListener("input", (e) => { if (e.target.id === "adm-q") { ADM.q
 document.addEventListener("change", (e) => {
   if (e.target.id === "pf-file") admPickPhotos(e.target.files);
   if (e.target.id === "sl-file") admSlidePick(e.target.files);
+  if (e.target.classList && e.target.classList.contains("cc-file")) { const f = e.target.files[0], c = e.target.dataset.cat; e.target.value = ""; admCoverPick(c, f); }
   if (e.target.id === "sl-opens") {                 // the second list follows the first: categories, or products
     const o = e.target.value, w = $("#sl-target-wrap");
     if (w) { w.hidden = o === "all"; $("#sl-target").innerHTML = admTargetOptions(o, ""); $("#sl-target-lbl").textContent = o === "product" ? "Which product" : "Which category"; $("#sl-simi").textContent = o === "product" ? "The product page also shows similar pieces below it." : ""; }
@@ -4087,6 +4133,8 @@ document.addEventListener("click", (e) => {
   const cYes = t.closest("[data-cancel-yes]"); if (cYes) { doCancel(cYes.dataset.cancelYes); return; }
   if (t.closest("[data-refresh-status]")) { liveFailed = false; refreshStatuses().then(() => toast("Status updated")); return; }
   if (t.closest("[data-more-reviews]")) { showAllReviews = true; const h = $("#reviews"); if (h) { h.outerHTML = homeReviewsHTML(); } return; }
+  const cct = t.closest("[data-cc-toggle]");
+  if (cct) { const row = cct.closest(".cat-m").querySelector(".cat-circles"), open = row.classList.toggle("open"); cct.textContent = open ? "Show fewer" : "View all categories"; cct.setAttribute("aria-expanded", open); if (!open) row.scrollLeft = 0; return; }
   if (t.closest("[data-manage-go]")) { manageApply(); return; }
   if (t.closest("[data-manage-retry]")) { manageLoad(); return; }
   const star = t.closest("[data-star]");
