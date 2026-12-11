@@ -1984,13 +1984,18 @@ const offerPics = () => {                                           // the desig
   return mine.length ? { pics: mine.map(prodPic), pids: mine.map(p => p.id) } : pickPics(CATALOG, 2);
 };
 const pickPics = (list, n) => { const ps = newestInStock(list, n).filter(p => prodPic(p)); return { pics: ps.map(prodPic), pids: ps.map(p => p.id) }; };   // photos of your newest designs, and which design each one is
+function offerSlideAuto(o) {                                          // the offer slide's own words, used for anything the owner has not typed
+  o = o || OFFER;
+  return { eyebrow: "First order offer", headline: `${o.pct}% off your first order`, cta: "Start shopping",
+    msg: (o.maxOff ? `Up to ${money(o.maxOff)} off. ` : "") + (o.minOrder ? `On orders of ${money(o.minOrder)} or more. ` : "") + "Enter the code at checkout." };
+}
 function liveSlides() {
   const today = istToday(), out = [];
-  if (OFFER.live) {
+  if (OFFER.live && !(OFFER.look && OFFER.look.off)) {
+    const a = offerSlideAuto(), lk = OFFER.look || {};
     out.push({
-      theme: "cream", font: "elegant", eyebrow: "First order offer", headline: `${OFFER.pct}% off your first order`,
-      msg: (OFFER.maxOff ? `Up to ${money(OFFER.maxOff)} off. ` : "") + (OFFER.minOrder ? `On orders of ${money(OFFER.minOrder)} or more. ` : "") + "Enter the code at checkout.",
-      cta: "Start shopping", href: "", cat: "all", code: OFFER.code,
+      theme: slThemeOk(lk.theme) ? lk.theme : "cream", font: SL_FONTS.includes(lk.font) ? lk.font : "elegant", eyebrow: lk.eyebrow || a.eyebrow, headline: lk.headline || a.headline,
+      msg: lk.msg || a.msg, cta: lk.cta || a.cta, href: "", cat: "all", code: OFFER.code,
       ...offerPics()
     });
   }
@@ -3026,7 +3031,7 @@ function admPaintPhotos() {
     ${i === 0 ? '<span class="adm-main">Main</span>' : `<button type="button" class="adm-btn" data-a="phmain" data-i="${i}">Make main</button>`}
     <button type="button" class="adm-btn danger" data-a="phdel" data-i="${i}">Remove</button></div>`).join("") : '<div class="adm-sub">No photo yet.</div>';
 }
-function admCloseForm() { const m = $("#adm-modal"); if (m) m.remove(); document.body.style.overflow = ""; }
+function admCloseForm() { const m = $("#adm-modal"); if (m) m.remove(); document.body.style.overflow = ""; ADM.slOffer = null; }
 function admCompress(file, max = 1000, shape) {
   // shape "tall" = every product photo ends up the same 4:5 shape: the whole picture, never stretched or cropped, on ivory (no bigger than 1000 x 1250)
   return new Promise((resolve, reject) => {
@@ -3203,9 +3208,10 @@ function admBannersHTML() {
     </div>`;
   }).join("");
   return `<p class="adm-sub" style="margin:0 0 10px">These are the big pictures at the top of your home page. The website shows the first ${SLIDE_MAX}, in this order. A slide hides itself when its dates are over, or when the product or category it opens is sold out.</p>
-    ${offerOn ? `<div class="adm-sl-offer">The first-order offer slide (${esc(ADM.offer.code)}) shows first by itself while the offer is live.
+    ${offerOn ? `<div class="adm-sl-offer">The first-order offer slide (${esc(ADM.offer.code)}) shows first while the offer is live. Tap Edit to change its words, font and colour.
       <div class="adm-sub" style="margin-top:6px">Photos on it: <b>${esc(admOfferPicsText())}</b></div>
-      <div class="adm-acts" style="margin-top:8px"><button class="adm-btn main" data-a="offerpics">Choose designs</button>${(ADM.offer.pics || []).length ? `<button class="adm-btn" data-a="offerpicsauto">Back to automatic</button>` : ""}</div></div>` : ""}
+      <div class="adm-sub" style="margin-top:6px">${(ADM.offer.look || {}).off ? "<b>The slide is switched off</b> (the code still works at checkout)." : "Showing on the website."}</div>
+      <div class="adm-acts" style="margin-top:8px"><button class="adm-btn main" data-a="offeredit">Edit</button><button class="adm-btn" data-a="offerlookoff">${(ADM.offer.look || {}).off ? "Switch on" : "Switch off"}</button><button class="adm-btn" data-a="offerpics">Choose designs</button>${(ADM.offer.pics || []).length ? `<button class="adm-btn" data-a="offerpicsauto">Back to automatic</button>` : ""}</div></div>` : ""}
     <div class="adm-bar"><button class="btn" data-a="slnew">+ Add slide</button></div>` +
     (cards || `<div class="empty">No slides yet. Tap "+ Add slide" to make your first one.</div>`);
 }
@@ -3246,6 +3252,7 @@ function admTargetOptions(opens, cur) {
   return `<option value="">Choose…</option>` + opts.map(o => `<option value="${esc(o.v)}" ${o.on ? "selected" : ""}>${esc(o.t)}</option>`).join("");
 }
 function admSlideForm(s) {
+  ADM.slOffer = null;
   const e = s || { on: true, layout: "photo", theme: "dark", font: "elegant", eyebrow: "", headline: "", msg: "", cta: "", opens: "all", target: "", photos: [], from: "", until: "" };
   ADM.slPhotos = (e.photos || []).slice(0, SLIDE_MAX_PHOTOS);
   ADM.slDesigns = (e.designs || []).slice(0, SLIDE_MAX_PHOTOS);
@@ -3317,7 +3324,9 @@ function admSlideRead() {
 }
 function admSlidePreview() {
   const box = $("#sl-preview"); if (!box) return;
-  const d = admSlideRead(), th = slThemeAttrs(d.theme);
+  const d = admSlideRead();
+  if (ADM.slOffer) { const a = ADM.slOffer.auto; d.eyebrow = d.eyebrow || a.eyebrow; d.headline = d.headline || a.headline; d.msg = d.msg || a.msg; d.cta = d.cta || a.cta; }
+  const th = slThemeAttrs(d.theme);
   box.className = "adm-slp " + th.cls + " slf-" + d.font;
   box.style.cssText = th.css;
   const sw = $("#sl-own-sw"), col = $("#sl-color");
@@ -3377,7 +3386,54 @@ async function admSlidePick(files) {
   msg.textContent = done + " photo" + (done > 1 ? "s" : "") + " added ✓" + (files.length > list.length ? ` (the limit is ${SLIDE_MAX_PHOTOS} photos)` : "");
   const f = $("#sl-file"); if (f) f.value = "";
 }
+/* ---- Edit the first-order offer slide (words, font, colour; the photos are chosen with "Choose designs") ---- */
+function admOfferAutoPics() { const pics = (ADM.offer.pics || []).length ? ADM.offer.pics : admDesigns().filter(p => p.stock > 0).slice(-2).reverse().map(p => p.code); return pics.slice(0, 3); }
+function admOfferSlideForm() {
+  const o = ADM.offer, lk = o.look || {}, a = offerSlideAuto(o);
+  ADM.slOffer = { auto: a };
+  ADM.slDesigns = admOfferAutoPics(); ADM.slPhotos = []; ADM.slPos = "";
+  const theme = slThemeOk(lk.theme) ? lk.theme : "cream", own = slHex(theme), ownHex = own ? theme : SL_OWN_COLOUR, ownTh = slThemeAttrs(ownHex), font = SL_FONTS.includes(lk.font) ? lk.font : "elegant";
+  slLoadFonts(Object.keys(SL_FONT_FILES));
+  const m = document.createElement("div"); m.className = "adm-modal"; m.id = "adm-modal";
+  m.innerHTML = `<form class="adm-form" id="sl-form" novalidate>
+    <h3>Edit offer slide</h3>
+    <div class="adm-slp" id="sl-preview" aria-hidden="true"></div>
+    <div class="adm-sub">This is a small preview. It changes as you type. The photos on it come from <b>Choose designs</b>.</div>
+    <label>Colour</label>
+    <div class="adm-sw">${SL_THEMES.map(t => `<label class="adm-swatch"><input type="radio" name="sl-theme" value="${t}" ${theme === t ? "checked" : ""}><span class="sw sl-${t}">${SL_THEME_LABEL[t]}</span></label>`).join("")}<label class="adm-swatch"><input type="radio" name="sl-theme" value="custom" ${own ? "checked" : ""}><span class="sw sw-custom" id="sl-own-sw"${ownTh.style}><input type="color" id="sl-color" value="${ownHex}" aria-label="Pick your own colour"><span>Your own</span></span></label></div>
+    <label>Heading style</label>
+    <div class="adm-fonts">${SL_FONTS.map(f => `<label class="adm-fontopt slf-${f}"><input type="radio" name="sl-font" value="${f}" ${font === f ? "checked" : ""}><span class="fo"><b>${esc(SL_FONT_INFO[f][1])}</b><small>${esc(SL_FONT_INFO[f][0])}</small></span></label>`).join("")}</div>
+    <label for="sl-eyebrow">Small heading</label><input id="sl-eyebrow" maxlength="40" value="${esc(lk.eyebrow || "")}" placeholder="${esc(a.eyebrow)}">
+    <label for="sl-headline">Big heading</label><input id="sl-headline" maxlength="60" value="${esc(lk.headline || "")}" placeholder="${esc(a.headline)}">
+    <label for="sl-msg">Message</label><textarea id="sl-msg" rows="2" maxlength="160" placeholder="${esc(a.msg)}">${esc(lk.msg || "")}</textarea>
+    <label for="sl-cta">Button words</label><input id="sl-cta" maxlength="24" value="${esc(lk.cta || "")}" placeholder="${esc(a.cta)}">
+    <div class="adm-sub">Leave a box empty and the website writes it for you (the grey words). The automatic heading follows the offer in your Settings tab: if you change the percentage there, it changes by itself. A heading you type stays exactly as typed, even if the offer changes later.</div>
+    <label class="adm-check"><input type="checkbox" id="sl-on" ${lk.off ? "" : "checked"}> Show this slide on the website</label>
+    <p class="adm-err" id="sl-err"></p>
+    <div class="adm-acts"><button class="btn" type="submit" id="sl-save">Save</button><button class="btn btn-outline" type="button" data-a="closeform">Cancel</button></div>
+    <div class="adm-acts"><button type="button" class="adm-btn" data-a="offerlookauto">Back to automatic words, font and colour</button></div>
+  </form>`;
+  document.body.appendChild(m);
+  document.body.style.overflow = "hidden";
+  admSlidePreview();
+}
+async function admSaveOfferSlide() {
+  const d = admSlideRead(), err = $("#sl-err"); err.textContent = "";
+  const btn = $("#sl-save"); btn.disabled = true; btn.textContent = "Saving…";
+  const r = await admCall({ op: "setOfferLook", look: { eyebrow: d.eyebrow, headline: d.headline, msg: d.msg, cta: d.cta, theme: d.theme, font: d.font, off: !d.on } });
+  btn.disabled = false; btn.textContent = "Save";
+  if (!r.ok) { err.textContent = admError(r.error, r.message); return; }
+  admCloseForm(); toast(d.on ? "Saved. Your home page shows it now." : "Saved. The slide is switched off.");
+  await admLoad(true); loadCatalog();
+}
+async function admOfferLookQuick(body, okMsg) {
+  const r = await admCall(Object.assign({ op: "setOfferLook" }, body));
+  if (!r.ok) { toast(admError(r.error, r.message), 3500); return; }
+  admCloseForm(); toast(okMsg);
+  await admLoad(true); loadCatalog();
+}
 async function admSaveSlide() {
+  if (ADM.slOffer) return admSaveOfferSlide();
   const d = admSlideRead(), err = $("#sl-err"); err.textContent = "";
   if (!d.headline) { err.textContent = slFull(d.layout) ? (slSide(d.layout) ? "Please type the heading for the picture." : "Please type a name for this banner.") : "Please type the big heading."; return; }
   if (slFull(d.layout) && !d.photos.length) { err.textContent = "Add the banner picture first."; return; }
@@ -3430,6 +3486,9 @@ document.addEventListener("click", (e) => {
   else if (k === "stock") admStock(Number(a.dataset.row), Number(a.dataset.d));
   else if (k === "best") { const c = a.dataset.code; admBest(c, !(ADM.best || []).includes(c)); }
   else if (k === "bestauto") admBest("", false, true);
+  else if (k === "offeredit") admOfferSlideForm();
+  else if (k === "offerlookoff") { const lk = ADM.offer.look || {}; admOfferLookQuick({ look: Object.assign({}, lk, { off: !lk.off }) }, lk.off ? "Offer slide switched on" : "Offer slide switched off (the code still works)"); }
+  else if (k === "offerlookauto") admOfferLookQuick({ clear: true }, "Back to the automatic words, font and colour");
   else if (k === "ccauto") { const c = a.dataset.cat; admCoverSave(c, { clear: true }, null, "").then(ok => { if (ok) { admPaint(); toast("Back to automatic ✓"); } else toast("Could not save. Try again.", 3000); }); }
   else if (k === "add") admForm(null);
   else if (k === "edit") admForm(ADM.products.find(x => x.row === Number(a.dataset.row)));
