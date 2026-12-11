@@ -275,6 +275,13 @@ form textarea{resize:vertical;min-height:90px}
 .toolbar input{flex:1;min-width:180px}
 .toolbar input:focus,.toolbar select:focus{outline:none;border-color:var(--clay)}
 .wa-float{position:fixed;right:18px;bottom:18px;z-index:60;background:#2e7d4f;color:#fff;border-radius:30px;padding:12px 18px;display:none;align-items:center;gap:8px;font-weight:600;font-size:.9rem;box-shadow:var(--shadow-lg);transition:transform .2s,background .2s}
+.to-top{position:fixed;right:22px;bottom:84px;z-index:59;width:46px;height:46px;border-radius:50%;border:2px solid #fffdf9;background:var(--gold);color:var(--clay-dark);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow-lg);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .25s,transform .25s,visibility .25s;-webkit-tap-highlight-color:transparent}
+.to-top svg{width:22px;height:22px}
+.to-top.show{opacity:1;visibility:visible;transform:none}
+.to-top:hover{background:var(--gold-dark);color:#fff}
+.to-top:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.on-admin .to-top,.drawer-on .to-top{display:none!important}
+@media(prefers-reduced-motion:reduce){.to-top{transition:none}}
 .wa-float:hover{background:#245f3c;transform:translateY(-2px)}
 .wa-float svg{width:22px;height:22px}
 .policy{background:var(--white);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);margin-bottom:16px}
@@ -1210,6 +1217,7 @@ footer .foot-grid a:hover{color:#fff}
   </div>
   <div class="foot-base"><span id="footer-copy"></span> · <a href="#/privacy">Privacy</a> · <a href="#/terms">Terms</a> · <a href="#/returns">Returns</a> · <a href="#/admin" style="opacity:.6">Owner login</a></div>
 </footer>
+<button type="button" id="to-top" class="to-top" aria-label="Back to top" title="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>
 <a id="wa-float" class="wa-float" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.3A8.4 8.4 0 1 1 21 11.5z"/></svg>
   Chat
@@ -4575,6 +4583,14 @@ window.addEventListener("DOMContentLoaded", () => {
     fl.href = `https://wa.me/${waNum}?text=${encodeURIComponent("Hi " + CONFIG.storeName + ", I have a question.")}`;
     fl.style.display = "flex";
     const fw = $("#foot-wa"); if (fw) fw.href = `https://wa.me/${waNum}?text=${encodeURIComponent("Hi " + CONFIG.storeName + ", I have a question.")}`;
+  }
+  /* Back to top: a round arrow appears once the visitor has scrolled well down the page */
+  {
+    const tt = $("#to-top"); let ticking = false, shown = false;
+    const sync = () => { ticking = false; const on = (window.scrollY || document.documentElement.scrollTop) > Math.max(700, window.innerHeight * 1.2); if (on !== shown) { shown = on; tt.classList.toggle("show", on); } };
+    window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(sync); } }, { passive: true });
+    tt.addEventListener("click", () => { const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); });
+    sync();
   }
   if (CONFIG.googleAnalyticsId && !/^#\/manage(\?|$)/.test(location.hash)) {      // never on the owner's order-link page (its address holds a private key)
     /* Google Analytics loads a moment after the shop is on screen (or at the first tap or scroll), so it never competes with the photos. Its events wait in a queue until then. */
