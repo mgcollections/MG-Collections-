@@ -2059,8 +2059,9 @@ function liveSlides() {
     if (s.opens === "product") {
       const p = findProduct(String(s.target || ""));
       if (!p || p.stock < 1) continue;                             // sold out or removed: the slide hides itself
-      href = "#/product/" + encodeURIComponent(p.id);
+      cat = p.category || "all";                                  // the button opens that product's category; tapping a photo opens the product itself
       if (!pics.length) pics = p.images.filter(Boolean).slice(0, 3);
+      pids = pics.map(() => p.id);
     } else if (s.opens === "category") {
       const want = String(s.target || "").trim().toLowerCase();
       const items = CATALOG.filter(p => p.category.toLowerCase() === want);
@@ -2133,6 +2134,7 @@ const slWidth = () => (SL.track ? SL.track.clientWidth : 0);
 function slIndex() { const w = slWidth(); return w ? Math.max(0, Math.min(SL.n - 1, Math.round(SL.track.scrollLeft / w))) : 0; }
 function slPaint() {
   SL.i = slIndex();
+  slFit(false);
   document.querySelectorAll("#slider .sl-dot").forEach((d, k) => {
     d.classList.toggle("on", k === SL.i);
     if (k === SL.i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
@@ -2163,11 +2165,22 @@ function slSize() {
   const track = $("#sl-track"), box = $("#slider");
   if (!track || !box) return;
   const pics = [...track.querySelectorAll(".sl-full .sl-pic")];
-  if (!pics.length || innerWidth <= 900) { box.style.removeProperty("--slh"); return; }
+  if (innerWidth <= 900) { box.style.removeProperty("--slh"); slFit(true); return; }
+  if (!pics.length) { box.style.removeProperty("--slh"); return; }
   let h = 0;
   pics.forEach(im => { h = Math.max(h, im.getBoundingClientRect().height); });   // the browser sizes each picture to the full width at its own shape
   const other = track.querySelector(".sl-slide:not(.sl-full)");
   box.style.setProperty("--slh", Math.ceil(Math.max(h, other ? 380 : 160)) + "px");   // text slides need at least 380px
+}
+/* On phones a "Full picture" slide is only as tall as its picture (no empty bands above and below it); the other slides keep the shared height. */
+function slFit(measure) {
+  const t = $("#sl-track"); if (!t) return;
+  if (innerWidth > 900 || !t.querySelector(".sl-full")) { t.style.removeProperty("height"); SL.nat = 0; return; }
+  if (measure || !SL.nat) { t.style.removeProperty("height"); SL.nat = Math.ceil(t.getBoundingClientRect().height); }
+  const cur = t.children[Math.min(slIndex(), t.children.length - 1)];
+  const pic = cur && cur.classList.contains("sl-full") ? cur.querySelector(".sl-pic") : null;
+  const ph = pic ? Math.ceil(pic.getBoundingClientRect().height) : 0;
+  t.style.height = ((ph > 40 && ph < SL.nat) ? ph : SL.nat) + "px";
 }
 /* On phones the photos of one banner sit side by side at the same height; each box takes the width of its photo's shape, so nothing is cropped, stretched or left with empty bars. */
 function slBand() {
@@ -2183,6 +2196,7 @@ function slBand() {
     m.style.height = h + "px";
     imgs.forEach((im, i) => { im.style.flex = as[i].toFixed(3) + " 1 0"; });
   });
+  slFit(true);
 }
 function slInit() {
   slStop();
@@ -3342,7 +3356,7 @@ function admSlideForm(s) {
     <label for="sl-opens">When a customer taps the slide, open</label>
     <select id="sl-opens">${["all", "category", "product"].map(o => `<option value="${o}" ${e.opens === o ? "selected" : ""}>${SL_OPEN_LABEL[o]}</option>`).join("")}</select>
     <div id="sl-target-wrap" ${e.opens === "all" ? "hidden" : ""}><label for="sl-target" id="sl-target-lbl">${e.opens === "product" ? "Which product" : "Which category"}</label><select id="sl-target">${admTargetOptions(e.opens, e.target)}</select>
-    <div class="adm-sub" id="sl-simi">${e.opens === "product" ? "The product page also shows similar pieces below it." : ""}</div></div>
+    <div class="adm-sub" id="sl-simi">${e.opens === "product" ? "Tapping the photo opens this product. The button opens this product's category." : ""}</div></div>
     <div id="sl-designs-wrap" ${full ? "hidden" : ""}>
     <label>Designs on this banner <span class="adm-sub">(optional, up to ${SLIDE_MAX_PHOTOS})</span></label>
     <div class="adm-sub" id="sl-dsum"></div>
@@ -3593,7 +3607,7 @@ document.addEventListener("change", (e) => {
   if (e.target.classList && e.target.classList.contains("cc-file")) { const f = e.target.files[0], c = e.target.dataset.cat; e.target.value = ""; admCoverPick(c, f); }
   if (e.target.id === "sl-opens") {                 // the second list follows the first: categories, or products
     const o = e.target.value, w = $("#sl-target-wrap");
-    if (w) { w.hidden = o === "all"; $("#sl-target").innerHTML = admTargetOptions(o, ""); $("#sl-target-lbl").textContent = o === "product" ? "Which product" : "Which category"; $("#sl-simi").textContent = o === "product" ? "The product page also shows similar pieces below it." : ""; }
+    if (w) { w.hidden = o === "all"; $("#sl-target").innerHTML = admTargetOptions(o, ""); $("#sl-target-lbl").textContent = o === "product" ? "Which product" : "Which category"; $("#sl-simi").textContent = o === "product" ? "Tapping the photo opens this product. The button opens this product's category." : ""; }
   }
   if (e.target.closest && e.target.closest("#sl-form")) admSlidePreview();
 });
