@@ -2038,6 +2038,7 @@ function offerSlideAuto(o) {                                          // the off
   return { eyebrow: "First order offer", headline: `${o.pct}% off your first order`, cta: "Start shopping",
     msg: (o.maxOff ? `Up to ${money(o.maxOff)} off. ` : "") + (o.minOrder ? `On orders of ${money(o.minOrder)} or more. ` : "") + "Enter the code at checkout." };
 }
+const slCatOf = (pids) => { const p = (pids && pids.length) ? CATALOG.find(x => x.id === pids[0]) : null; return p && p.category ? p.category : "all"; };   // the category of the first design on a banner: that is where the button goes
 function liveSlides() {
   const today = istToday(), out = [];
   if (OFFER.live && !(OFFER.look && OFFER.look.off)) {
@@ -2047,6 +2048,7 @@ function liveSlides() {
       msg: lk.msg || a.msg, cta: lk.cta || a.cta, href: "", cat: "all", code: OFFER.code,
       ...offerPics()
     });
+    out[out.length - 1].cat = slCatOf(out[out.length - 1].pids);
   }
   for (const s of SLIDES) {
     if (out.length >= SLIDE_MAX) break;
@@ -2069,9 +2071,10 @@ function liveSlides() {
     const full = /^full/.test(s.layout) && Array.isArray(s.photos) && s.photos.filter(Boolean).length > 0;
     if (!full && Array.isArray(s.designs) && s.designs.length) {      // designs chosen for this banner: their own photos (so a changed product photo changes the banner), each one opens its design
       const want = s.designs.map(c => findProduct(String(c))).filter((p, i, a) => p && p.stock > 0 && prodPic(p) && a.indexOf(p) === i).slice(0, SLIDE_MAX_PHOTOS);
-      if (want.length) { pics = want.map(prodPic); pids = want.map(p => p.id); if (s.opens !== "product" && s.opens !== "category") href = "#/product/" + encodeURIComponent(want[0].id); }     // the button opens the first design too, unless you picked a product or category for it
+      if (want.length) { pics = want.map(prodPic); pids = want.map(p => p.id); if (s.opens !== "product" && s.opens !== "category") cat = slCatOf(pids); }     // the button opens the category of the first design, unless you picked a product or category for it (tapping a photo still opens that design)
     }
     if (full) { pics = [s.photos.filter(Boolean)[0]]; pids = []; }
+    else if (!href && cat === "all" && pids.length) cat = slCatOf(pids);      // photos picked automatically from your newest designs: the button opens the first one's category
     out.push({
       layout: full ? (SL_LAYOUTS.includes(s.layout) ? s.layout : "full") : "photo",
       theme: slThemeOk(s.theme) ? s.theme : "dark", font: SL_FONTS.includes(s.font) ? s.font : "elegant", eyebrow: s.eyebrow || "", headline: s.headline,
@@ -3346,7 +3349,7 @@ function admSlideForm(s) {
     <div class="adm-acts"><button type="button" class="adm-btn main" data-a="sldesigns">Choose designs</button><button type="button" class="adm-btn" data-a="sldclear" id="sl-dclear" hidden>Clear</button></div>
     <div id="sl-dpicker" hidden><div id="sl-dlist"></div></div>
     <div class="adm-err" id="sl-derr" role="alert"></div>
-    <div class="adm-sub">The banner shows these products' own photos. Tapping a photo opens that product, and if you change a product's photo the banner changes by itself. The button (Shop now, Explore now…) opens the first design, unless you chose a product or category above. While designs are chosen, the photos you upload below are not used.</div></div>
+    <div class="adm-sub">The banner shows these products' own photos. Tapping a photo opens that product, and if you change a product's photo the banner changes by itself. The button (Shop now, Explore now…) opens the category of the first design, unless you chose a product or category above. While designs are chosen, the photos you upload below are not used.</div></div>
     <label id="sl-ph-lbl">${full ? 'Banner picture <span class="adm-sub">(only the first picture is used)</span>' : `Photos <span class="adm-sub">(1 or 2 look best, up to ${SLIDE_MAX_PHOTOS})</span>`}</label>
     <div class="adm-strip" id="sl-strip"></div>
     <label class="btn btn-outline adm-upl"><span id="sl-add-lbl">${full ? "Add picture" : "Add photos"}</span><input type="file" accept="image/*" multiple id="sl-file" hidden></label>
