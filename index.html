@@ -1027,6 +1027,31 @@ footer .foot-grid a:hover{color:#fff}
   .sl-code{margin:-6px 0 16px;padding:6px 14px;font-size:.95rem}
   .slider.one .sl-text{padding-bottom:30px}
 }
+/* Phones: a compact banner (about 300px tall instead of a whole screen): photos in a short band, then one slim line with the heading and the button */
+@media(max-width:600px){
+  .sl-text{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"eb cta" "hd cta";align-items:center;column-gap:12px;padding:12px 16px 34px}
+  .sl-text .sl-eyebrow{grid-area:eb;font-size:.6rem;letter-spacing:.22em;align-self:end}
+  .sl-text h2{grid-area:hd;margin:3px 0 0;font-size:calc(clamp(1.15rem,5.4vw,1.5rem)*var(--hm,1));line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start}
+  .sl-text .sl-rule,.sl-text p,.sl-text .sl-code{display:none}
+  .sl-text .sl-cta{grid-area:cta;min-height:38px;padding:0 16px;font-size:.66rem;letter-spacing:.12em;white-space:nowrap}
+  .sl-text:not(:has(.sl-eyebrow)){grid-template-areas:"hd cta"}
+  .sl-text:not(:has(.sl-eyebrow)) h2{margin-top:0;align-self:center}
+  .slider.one .sl-text{padding-bottom:14px}
+  .sl-media.empty{height:150px;flex:none}
+  .sl-bar{bottom:6px;padding:0 6px}
+  .sl-bar button{height:24px;width:20px}
+  .sl-dot::before{height:7px;width:7px}
+  .sl-dot.on::before{width:20px}
+  .sl-dot.on{width:30px}
+  .sl-pp{width:26px!important}
+}
+/* Phones: the delivery / contact strip is slimmer, so it feels like a quiet line and not a block */
+@media(max-width:600px){
+  .trust div{flex-basis:76%;gap:10px;padding:8px 6px}
+  .trust b{font-size:.6rem;letter-spacing:.13em;margin-bottom:0}
+  .trust span{font-size:.7rem;line-height:1.3}
+  .trust svg{width:19px;height:19px}
+}
 @media(prefers-reduced-motion:reduce){.sl-dot::before{transition:none}}
 
 /* ===== v5: new arrivals, collections, zoom, product details, wholesale ===== */
@@ -2134,7 +2159,8 @@ function slBand() {
     if (!phone) { m.style.removeProperty("height"); imgs.forEach(im => im.style.removeProperty("flex")); return; }
     const as = imgs.map(im => (im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 0.8);
     const sum = as.reduce((a, b) => a + b, 0) || 1, gap = 4 * (imgs.length - 1);
-    const h = Math.round(Math.min(300, Math.max(130, (m.clientWidth - gap) / sum)));
+    let h = Math.round(Math.min(300, Math.max(130, (m.clientWidth - gap) / sum)));
+    if (innerWidth <= 600) h = Math.round(Math.min(h, Math.max(150, Math.min(215, innerWidth * 0.55))));          // phones: a short band, so the page below shows without scrolling
     m.style.height = h + "px";
     imgs.forEach((im, i) => { im.style.flex = as[i].toFixed(3) + " 1 0"; });
   });
