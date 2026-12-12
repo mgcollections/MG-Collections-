@@ -281,7 +281,9 @@ form textarea{resize:vertical;min-height:90px}
 .to-top.show{opacity:1;visibility:visible;transform:none}
 .to-top:hover{background:var(--gold-dark);color:#fff}
 .to-top:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.on-admin .to-top,.drawer-on .to-top{display:none!important}
+.drawer-on .to-top{display:none!important}
+.on-admin .to-top{bottom:24px;right:18px}
+@media(max-width:900px){.on-admin .adm-bulk{margin-right:58px}}
 @media(prefers-reduced-motion:reduce){.to-top{transition:none}}
 .wa-float:hover{background:#245f3c;transform:translateY(-2px)}
 .wa-float svg{width:22px;height:22px}
