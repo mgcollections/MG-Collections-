@@ -1109,7 +1109,7 @@ footer .foot-grid a:hover{color:#fff}
 .orders-link:hover{color:var(--gold)}
 @media(max-width:340px){.orders-link{font-size:.66rem;letter-spacing:.02em;padding:0 2px}.nav-inner .brand{gap:4px}.nav-inner .brand .logo{font-size:.5rem;letter-spacing:.08em}}
 .m-search-wrap{display:none}
-.cat-m{display:none}
+.cat-m{display:block}
 .drawer-wrap{display:none}
 @media(max-width:900px){
   .menu-btn{display:flex;flex-direction:column;justify-content:space-between;width:44px;height:44px;padding:13px 9px;margin-left:-6px;background:none;border:0;color:var(--cocoa);-webkit-tap-highlight-color:transparent}
@@ -1165,6 +1165,13 @@ footer .foot-grid a:hover{color:#fff}
 .cc-all{text-align:center;margin:6px 0 0;font-size:.85rem}.cc-all button{border:0;background:none;padding:6px 10px;font:inherit;color:var(--cocoa);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .cat-circles.open{flex-wrap:wrap;justify-content:center;overflow:visible;row-gap:18px;margin:0;padding:2px 0 6px}.cat-circles.open .cat-circle{margin:0}
 @media(min-width:481px){.cat-circles{gap:24px;margin:0;padding:2px 0 6px}.cat-circle{flex-basis:130px}.cc-name{font-size:.95rem;margin-top:10px}}
+/* Laptops: one row of square category photos with bold names (like Voylla), and "View all categories" for the rest */
+@media(min-width:901px){.cat-m{margin-bottom:10px}.cat-circles{flex-wrap:wrap;justify-content:flex-start;overflow:visible;gap:22px;row-gap:26px;margin:0;padding:4px 0 6px}
+.cat-circle{flex:0 0 calc((100% - 88px)/5);margin:0!important;cursor:pointer}
+.cc-pic{border-radius:4px;border:0}.cc-pic img{transition:transform .35s}.cat-circle:hover .cc-pic img{transform:scale(1.05)}
+.cc-name{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:1.3rem;letter-spacing:0;margin-top:12px}.cat-circle:hover .cc-name{color:var(--gold-dark)}
+.cat-circles:not(.open) .cat-circle:nth-child(n+6){display:none}.cat-circles:not(.cc-gt5)+.cc-all{display:none}.cc-all{margin-top:10px;font-size:.95rem}}
+@media(min-width:1200px){.cat-circles{gap:22px}.cat-circle{flex-basis:calc((100% - 110px)/6)}.cat-circles:not(.open) .cat-circle:nth-child(n+6){display:block}.cat-circles:not(.open) .cat-circle:nth-child(n+7){display:none}.cat-circles:not(.cc-gt6)+.cc-all{display:none}.cat-circles.cc-gt5:not(.cc-gt6)+.cc-all{display:none}}
 /* Product cards: the buttons sit at the bottom of every card, so Add to Cart lines up across a row even when names are one or two lines long */
 .card>.card-body>.card-btns{margin-top:auto;padding-top:12px}
 .card-gap{visibility:hidden;pointer-events:none;user-select:none}
@@ -1643,7 +1650,7 @@ const waDigits = () => String(CONFIG.whatsappNumber || "").replace(/\D/g, "");
 function categoryTilesHTML() {
   const by = new Map();
   CATALOG.forEach(p => { if (!by.has(p.category)) by.set(p.category, []); by.get(p.category).push(p); });
-  return `<div class="cat-circles">` + [...by].map(([c, list]) => {
+  return `<div class="cat-circles${by.size > 5 ? " cc-gt5" : ""}${by.size > 6 ? " cc-gt6" : ""}">` + [...by].map(([c, list]) => {
     const lead = list.find(x => x.stock > 0) || list[0];
     const pic = (typeof COVERS[c] === "string" && COVERS[c]) || firstAvailable(lead).photo || lead.images[0];
     return `<button class="cat-circle" data-cat="${esc(c)}" aria-label="${esc(c)}"><span class="cc-pic">${imgTag(sized(pic, 300), c, 'loading="lazy" decoding="async"')}</span><span class="cc-name">${esc(c)}</span></button>`;
