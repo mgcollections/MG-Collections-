@@ -50,6 +50,7 @@ const CONFIG = {
   cartKey: "MG Collections",
   ordersKey: "MG Collections orders",
   contactEmail: "mgcollectionsbgp26@gmail.com",   // shown in the Contact section and the footer. Leave "" to hide it.
+  trendOn: true,                   // the "Trending now" row on the home page (you pick its designs with the Trending button on the Admin page)
   filterPrices: [199, 499, 999],   // the price choices in the Filter box: Under ₹199, ₹199 – ₹499, ₹499 – ₹999, Above ₹999. Change the numbers if your prices change.
   priceCollections: [99, 199],   // automatic "Under ₹99" / "Under ₹199" collections: any product at or below these prices joins them by itself. Change the numbers, or use [] to switch them off.
   instagram: "mg_collection_bhagalpur",   // your Instagram name, no @. Leave "" to hide it.
@@ -462,7 +463,8 @@ footer .logo{color:#f0e6d6;font-size:1.5rem;display:block;margin-bottom:4px}
 .adm-stock{display:flex;align-items:center;gap:8px;grid-column:1 / -1}
 .adm-stock button{width:40px;height:38px;border:1.5px solid var(--line);border-radius:9px;background:var(--white);font-size:1.2rem}
 .adm-stock b{min-width:34px;text-align:center;font-size:1.1rem}.adm-stock b.out{color:#9b2c22}
-.adm-pb{display:flex;gap:8px;grid-column:1 / -1}
+.adm-pb{display:flex;gap:8px;grid-column:1 / -1;flex-wrap:wrap}
+.adm-pb .adm-btn{flex:1 1 auto}
 .adm-hidden{color:#9b2c22;font-weight:600}
 @media(min-width:640px){.adm-prod{grid-template-columns:64px 1fr auto auto}.adm-stock,.adm-pb{grid-column:auto}}
 .adm-modal{position:fixed;inset:0;background:rgba(40,26,18,.55);z-index:200;overflow-y:auto;padding:16px;display:flex;align-items:flex-start;justify-content:center}
@@ -1221,6 +1223,25 @@ html:has(#filt-back.on){overflow:hidden}
   .filt-btn{padding:0 14px}
   #filt-applied{justify-content:flex-start}
 }
+
+/* Trending now band */
+.trend-band{background:linear-gradient(180deg,#f3e7c9 0%,#f8f0dc 55%,#faf6ec 100%);border-top:1px solid var(--gold-soft);border-bottom:1px solid var(--line);margin:6px 0 4px;padding:6px 0 10px;position:relative;overflow:hidden}
+.trend-band::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0,rgba(184,149,82,.20),transparent 62%);pointer-events:none}
+.trend-band .container{position:relative}
+.trend-head{display:flex;align-items:center;justify-content:center;gap:16px;text-align:center;margin:20px 0 16px}
+.trend-head h2{font-family:inherit;font-size:1.5rem;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);margin:0;font-weight:700;line-height:1.1}
+.trend-head p{margin:5px 0 0;color:var(--gold-dark);font-size:.9rem;letter-spacing:.04em}
+.trend-flame{width:34px;height:34px;fill:#e09a2b;flex:none;filter:drop-shadow(0 2px 4px rgba(138,109,47,.35));transform-origin:50% 90%;animation:trendflick 2.4s ease-in-out infinite}
+.trend-flame:last-child{animation-delay:1.2s}
+@keyframes trendflick{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.1) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.trend-flame{animation:none}}
+.trend-row{padding-top:6px}
+.trend-tag{position:absolute;left:10px;bottom:10px;z-index:2;display:inline-flex;align-items:center;gap:5px;background:var(--clay);color:#f4dca0;font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:5px 9px 5px 7px;line-height:1.2;border-radius:2px}
+.trend-tag svg{width:12px;height:12px;fill:#f0b44a}
+.trend-row .card{box-shadow:0 6px 18px rgba(7,56,63,.10);background:var(--white)}
+@media(max-width:700px){.trend-head h2{font-size:1.1rem;letter-spacing:.14em}.trend-head p{font-size:.8rem}.trend-flame{width:26px;height:26px}.trend-head{gap:10px;margin:16px 0 12px}}
+.adm-trendnote{margin:0 0 10px;padding:10px 12px;border:1px solid #e9d6a4;background:#fdf7e6;border-radius:6px;font-size:.88rem;line-height:1.5}
+.adm-fire.on{background:#fbf1d9;border-color:#d9b25a;color:#7a5410}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='40' fill='%2307383f'/%3E%3Cg transform='translate(0.52 22.70) scale(0.3568)'%3E%3Cpath d='M73.3 267.33 75.73 151.23Q66.28 134.49 51.7 134.49Q50.89 134.49 50.89 132.87Q50.89 131.25 51.7 131.25Q56.83 131.25 62.63 131.52Q68.44 131.79 72.49 131.79Q78.43 131.79 83.16 131.52Q87.88 131.25 90.58 131.25Q94.36 131.25 96.38 133.81Q98.41 136.38 103 145.29L162.4 261.66L216.13 138Q217.75 134.49 219.64 132.87Q221.53 131.25 224.23 131.25Q226.66 131.25 229.5 131.52Q232.33 131.79 236.38 131.79Q244.48 131.79 250.15 131.52Q255.82 131.25 261.22 131.25Q262.03 131.25 262.03 132.87Q262.03 134.49 261.22 134.49Q248.8 134.49 242.86 139.08Q236.92 143.67 237.46 154.74L243.4 278.13Q243.94 285.96 245.43 290.01Q246.91 294.06 251.37 295.41Q255.82 296.76 264.46 296.76Q265 296.76 265 298.38Q265 300 264.46 300Q257.44 300 248.8 299.73Q240.16 299.46 230.71 299.46Q221.26 299.46 213.03 299.73Q204.79 300 198.04 300Q197.5 300 197.5 298.38Q197.5 296.76 198.04 296.76Q211 296.76 214.78 293.25Q218.56 289.74 217.75 278.13L212.35 163.11L154.84 298.11Q154.57 299.19 152.68 299.19Q150.79 299.19 150.25 298.11L82.75 164.73L80.32 267.33Q80.05 281.64 85.85 289.2Q91.66 296.76 103.27 296.76Q104.08 296.76 104.08 298.38Q104.08 300 103.27 300Q97.33 300 91.12 299.73Q84.91 299.46 77.08 299.46Q68.98 299.46 62.37 299.73Q55.75 300 49.81 300Q49 300 49 298.38Q49 296.76 49.81 296.76Q60.88 296.76 66.95 289.2Q73.03 281.64 73.3 267.33Z M434.36 303.24Q410.87 303.24 392.38 296.36Q373.88 289.47 361.05 277.46Q348.23 265.44 341.62 249.78Q335 234.12 335 216.03Q335 196.32 342.83 180.25Q350.66 164.19 364.7 152.58Q378.74 140.97 397.64 134.62Q416.54 128.28 438.95 128.28Q452.18 128.28 465 130.44Q477.83 132.6 485.93 136.65Q488.63 137.73 489.03 138.4Q489.44 139.08 489.71 142.86L493.22 178.23Q493.22 179.04 491.87 179.31Q490.52 179.58 489.98 178.77Q487.82 172.02 483.1 164.19Q478.37 156.36 471.08 149.47Q463.79 142.59 453.66 138Q443.54 133.41 430.31 133.41Q411.68 133.41 396.56 142.86Q381.44 152.31 372.53 169.59Q363.62 186.87 363.62 210.9Q363.62 229.53 369.02 245.32Q374.42 261.12 384.54 273.27Q394.67 285.42 408.98 292.17Q423.29 298.92 441.11 298.92Q452.18 298.92 458.93 296.22Q465.68 293.52 468.65 286.37Q471.62 279.21 471.62 265.98Q471.62 253.02 470.13 246.94Q468.65 240.87 462.71 238.98Q456.77 237.09 443.54 237.09Q441.92 237.09 441.92 234.93Q441.92 232.77 443.27 232.77Q461.63 233.85 476.35 233.99Q491.06 234.12 507.26 233.31Q508.34 233.31 508.61 235.2Q508.61 236.55 508.07 236.82Q507.8 237.09 507.26 237.09Q502.13 236.82 499.7 238.84Q497.27 240.87 496.59 247.62Q495.92 254.37 495.92 268.68Q495.92 277.59 496.46 281.91Q497 286.23 497.4 288.25Q497.81 290.28 497.81 292.44Q497.81 294.06 497.27 294.6Q496.73 295.14 494.84 295.68Q480.53 298.92 464.6 301.08Q448.67 303.24 434.36 303.24Z' fill='%23f2e8d5'/%3E%3Cpath d='M300.0,115.2 L300.0,318.0' stroke='%23d9b873' stroke-width='8.97' fill='none'/%3E%3C/g%3E%3C/svg%3E">
 </head>
@@ -1326,7 +1347,7 @@ const cartSavings = () => cartDetailed().reduce((t, i) => t + saveOf(i.variant, 
 /* ---------- Catalogue: designs (products) with colour variants ----------
    product = { id: code, name, category, description, images[], variants: [{ sku, colour, price, stock, photo }], price (lowest), stock (total) }
    The cart stores the variant's sku. */
-let CATALOG = [], BEST = [], COVERS = {};
+let CATALOG = [], BEST = [], TREND = [], COVERS = {};
 const SHEET_MODE = !!CONFIG.sheetApiUrl;
 const CATALOG_CACHE_KEY = CONFIG.cartKey + " catalog";
 function finishProduct(p) {
@@ -1644,8 +1665,8 @@ function toast(msg, ms) {
 }
 
 /* ---------- Components ---------- */
-function cardHTML(p) {
-  const out = p.stock < 1;
+function cardHTML(p, o) {
+  const out = p.stock < 1, trend = !!(o && o.trend);
   const multi = p.variants.length > 1;
   const added = designInCart(p);
   const pic = firstAvailable(p).photo || p.images[0];
@@ -1660,7 +1681,7 @@ function cardHTML(p) {
     <div class="card-img">
       ${wishBtnHTML(p)}
       ${offBadge(p.off)}
-      ${!out && isNew(p) ? '<span class="new-tag">New</span>' : ""}
+      ${trend ? '<span class="trend-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.5 3-1 4.8-2.6 6.6C8.2 10.6 6.6 12.4 6.6 15.2a5.4 5.4 0 0 0 10.8 0c0-1.9-.8-3.4-1.7-4.7-.3 1.1-1 1.9-2 2.2.9-3.2.4-7.8-1.3-10.5z"/></svg>Trending</span>' : (!out && isNew(p) ? '<span class="new-tag">New</span>' : "")}
       ${imgTag(sized(pic, 500), p.name, 'loading="lazy" decoding="async"')}
       ${(p.images[1] && p.images[1] !== pic) ? imgTag(sized(p.images[1], 500), "", 'class="alt" loading="lazy" decoding="async"') : ""}
       ${out ? '<span class="tag">Sold out</span>' : (p.stock <= 3 ? `<span class="tag">Only ${p.stock} left</span>` : "")}
@@ -1806,6 +1827,16 @@ function brandHeroHTML() {
       </div>
     </section>`;
 }
+const trendOn = () => CONFIG.trendOn !== false;
+const trendProducts = () => !trendOn() ? [] : TREND.map(findProduct).filter(p => p && inStockP(p)).slice(0, 8);      // a sold-out design drops out by itself
+function trendHTML() {              // the "Trending now" band on the home page, picked by hand with the Trending button in Admin
+  const list = trendProducts(); if (!list.length) return "";
+  const flame = `<svg class="trend-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.5 3-1 4.8-2.6 6.6C8.2 10.6 6.6 12.4 6.6 15.2a5.4 5.4 0 0 0 10.8 0c0-1.9-.8-3.4-1.7-4.7-.3 1.1-1 1.9-2 2.2.9-3.2.4-7.8-1.3-10.5z"/></svg>`;
+  return `<section class="trend-band" aria-label="Trending now"><div class="container home-block">
+    <div class="trend-head">${flame}<div><h2>Trending Now</h2><p>Our most-loved pieces right now</p></div>${flame}</div>
+    <div class="row-wrap">${ROW_ARROW(-1)}<div class="best-row trend-row" id="trend-row">${list.map(p => cardHTML(p, { trend: true })).join("")}</div>${ROW_ARROW(1)}</div>
+  </div></section>`;
+}
 function bestHTML() {              // the "Best sellers" row on the home page (the heading opens the full page)
   const list = bestProducts();
   return list.length ? `<h2 class="section-title"><a href="#/best" class="plain">Best sellers</a></h2>${rowHTML(list, "best-row")}` : "";
@@ -1836,6 +1867,9 @@ function renderHome() {
         <div><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 7l8 6 8-6"/></svg><span><b>Confirmed personally</b>On email and WhatsApp, every order</span></div>
         <div><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 10h18M7 15h3"/></svg><span><b>Pay your way</b>UPI (Google Pay, PhonePe, Paytm)${CONFIG.codEnabled ? " or cash on delivery in Bhagalpur" : ""}</span></div>
       </div>
+    </div>
+    ${trendHTML()}
+    <div class="container home-block">
       ${newHTML()}
       ${bestHTML()}
       ${collectionMap().size ? `<h2 class="section-title">Shop by Collection</h2>${collectionTilesHTML()}` : ""}
@@ -2803,6 +2837,7 @@ function applyFeed(feed, fromCache) {
   SLIDES = Array.isArray(feed.slides) ? feed.slides : [];
   COVERS = feed.covers && typeof feed.covers === "object" && !Array.isArray(feed.covers) ? feed.covers : {};
   BEST = Array.isArray(feed.best) ? feed.best.filter(x => typeof x === "string" && x).slice(0, 8) : [];
+  TREND = Array.isArray(feed.trending) ? feed.trending.filter(x => typeof x === "string" && x).slice(0, 8) : [];
   if (!fromCache) wishPrune();
   REVIEWS = feed.reviews && Array.isArray(feed.reviews.list) ? feed.reviews : { count: 0, avg: 0, list: [] };
   if (!fromCache) {                       // the offer is only trusted when it arrives live from the sheet
@@ -2817,6 +2852,7 @@ function applyFeed(feed, fromCache) {
   if (typeof s.careText === "string" && s.careText.trim()) CONFIG.careText = s.careText;
   if (typeof s.wholesaleOn === "boolean") CONFIG.wholesaleOn = s.wholesaleOn;
   if (typeof s.bestOn === "boolean") CONFIG.bestOn = s.bestOn;
+  if (typeof s.trendOn === "boolean") CONFIG.trendOn = s.trendOn;
   if (typeof s.newOn === "boolean") CONFIG.newOn = s.newOn;
   ["cancelLocalHrs", "cancelOutsideHrs"].forEach(k => { if (s[k] !== undefined && s[k] !== null && s[k] !== "" && Number.isFinite(Number(s[k])) && Number(s[k]) >= 0) CONFIG[k] = Number(s[k]); });
   catalogLoaded = true;
@@ -2837,7 +2873,7 @@ function readCatalogCache() {
 }
 /* ----- the saved copy (snapshot.json) ----- */
 let SNAP_SIG = "", LIVE_SIG = "";
-const feedSig = (f) => { try { return JSON.stringify([(f.products || []).map(p => [p.sku, p.code, p.name, p.category, p.colour, p.price, p.mrp, p.stock, p.photo, p.collection]), f.slides || [], f.best || [], f.covers || {}, f.offer && f.offer.live ? [f.offer.code, f.offer.pct, f.offer.maxOff, f.offer.minOrder, f.offer.endsYmd, f.offer.pics] : 0, f.reviews ? [f.reviews.count, f.reviews.avg] : 0]); } catch { return ""; } };
+const feedSig = (f) => { try { return JSON.stringify([(f.products || []).map(p => [p.sku, p.code, p.name, p.category, p.colour, p.price, p.mrp, p.stock, p.photo, p.collection]), f.slides || [], f.best || [], f.trending || [], f.settings ? f.settings.trendOn : 0, f.covers || {}, f.offer && f.offer.live ? [f.offer.code, f.offer.pct, f.offer.maxOff, f.offer.minOrder, f.offer.endsYmd, f.offer.pics] : 0, f.reviews ? [f.reviews.count, f.reviews.avg] : 0]); } catch { return ""; } };
 const snapOk = (f) => !!(f && f.ok && Array.isArray(f.products) && f.products.length && f.snapAt && Date.now() - Date.parse(f.snapAt) < 3 * 864e5);   // ignore anything missing, broken or older than 3 days
 function snapStart() {
   const sp = window.__snap; window.__snap = null; if (!sp) return;
@@ -2973,7 +3009,7 @@ async function admLoad(quiet) {
     if (quiet) { toast(ADM.err); return false; }
     renderAdmin(); return false;
   }
-  ADM.products = r.products; ADM.orders = r.orders; ADM.emailsLeft = r.emailsLeft; ADM.reviews = r.reviews || []; ADM.slides = r.slides || []; ADM.best = Array.isArray(r.best) ? r.best : []; ADM.covers = r.covers && typeof r.covers === "object" ? r.covers : {}; ADM.offer = r.offer || null; ADM.loaded = true; ADM.err = ""; waPrune();
+  ADM.products = r.products; ADM.orders = r.orders; ADM.emailsLeft = r.emailsLeft; ADM.reviews = r.reviews || []; ADM.slides = r.slides || []; ADM.trending = Array.isArray(r.trending) ? r.trending : []; ADM.best = Array.isArray(r.best) ? r.best : []; ADM.covers = r.covers && typeof r.covers === "object" ? r.covers : {}; ADM.offer = r.offer || null; ADM.loaded = true; ADM.err = ""; waPrune();
   try { sessionStorage.setItem("mg-admin", ADM.pw); } catch {}
   if (quiet) { admPaint(); return true; }
   renderAdmin(); return true;
@@ -3146,12 +3182,30 @@ function admProductsHTML() {
   const q = ADM.q.trim().toLowerCase();
   const list = ADM.products.filter(p => !q || (p.name + " " + p.code + " " + p.colour + " " + p.category).toLowerCase().includes(q));
   return `<div class="adm-bar"><input type="search" id="adm-q" placeholder="Search products…" value="${esc(ADM.q)}"><button class="btn" data-a="add">+ Add product</button></div>` +
-    `<div class="adm-bestnote">${admBestNote()}</div>` +
+    `<div class="adm-bestnote">${admBestNote()}</div><div class="adm-trendnote">${admTrendNote()}</div>` +
     (list.length ? list.map(admProductRow).join("") : `<div class="empty">No products found.</div>`);
 }
 function admBestNote() {
   const nb = (ADM.best || []).length;
   return nb ? `<b>Best sellers row: your ${nb} pick${nb > 1 ? "s" : ""}</b> (up to 8). Tap ★ on a product to add or remove it. <button type="button" class="adm-btn" data-a="bestauto">Back to automatic</button>` : `<b>Best sellers row: automatic.</b> Tap ☆ Best seller on any product to choose them yourself (up to 8).`;
+}
+function admTrendNote() {
+  const nt = (ADM.trending || []).length;
+  return nt ? `<b>Trending now row: your ${nt} pick${nt > 1 ? "s" : ""}</b> (up to 8), shown at the top of your home page. Tap Trending on a product to add or remove it. <button type="button" class="adm-btn" data-a="trendclear">Remove all</button>` : `<b>Trending now row: not showing yet.</b> Tap ＋ Trending on a few of your best-looking products (up to 8) and the row appears on your home page.`;
+}
+function admTrendPaint() {
+  const note = document.querySelector(".adm-trendnote"); if (note) note.innerHTML = admTrendNote();
+  document.querySelectorAll(".adm-fire").forEach(b => { const on = (ADM.trending || []).includes(b.dataset.code); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "✓ Trending" : "＋ Trending"; });
+}
+async function admTrend(code, on, clear) {
+  const was = (ADM.trending || []).slice();
+  if (clear) ADM.trending = []; else if (on) ADM.trending = [...was, code]; else ADM.trending = was.filter(c => c !== code);
+  admTrendPaint();
+  const r = await admCall(clear ? { op: "setTrending", clear: true } : { op: "setTrending", code, on });
+  if (!r.ok) { ADM.trending = was; admTrendPaint(); toast(admError(r.error, r.message), 3500); return; }
+  ADM.trending = r.trending;
+  admTrendPaint();
+  toast(clear ? "Trending row removed" : on ? "Added to Trending now" : "Removed from Trending now");
 }
 function admBestPaint() {              // only the stars and the note change: the long product list is not rebuilt
   const note = document.querySelector(".adm-bestnote"); if (note) note.innerHTML = admBestNote();
@@ -3163,7 +3217,7 @@ function admProductRow(p) {
     <div class="adm-pinfo"><b>${esc(p.name)}</b>${p.colour ? ` <span class="adm-sub">(${esc(p.colour)})</span>` : ""}
       <div class="adm-sub">${esc(p.code)} · ${esc(p.category)} · ${p.mrp > p.price ? `<s>${money(p.mrp)}</s> ` : ""}${money(p.price)}${p.visible ? "" : ' · <span class="adm-hidden">Hidden</span>'}</div></div>
     <div class="adm-stock"><button data-a="stock" data-row="${p.row}" data-d="-1" aria-label="Less">−</button><b class="${p.stock < 1 ? "out" : ""}" id="stk-${p.row}">${p.stock}</b><button data-a="stock" data-row="${p.row}" data-d="1" aria-label="More">+</button></div>
-    <div class="adm-pb"><button class="adm-btn adm-star${(ADM.best || []).includes(p.code) ? " on" : ""}" data-a="best" data-code="${esc(p.code)}" aria-pressed="${(ADM.best || []).includes(p.code)}">${(ADM.best || []).includes(p.code) ? "★ Best seller" : "☆ Best seller"}</button><button class="adm-btn" data-a="addcol" data-row="${p.row}">+ Colour</button><button class="adm-btn" data-a="edit" data-row="${p.row}">Edit</button><button class="adm-btn danger" data-a="del" data-row="${p.row}">Delete</button></div>
+    <div class="adm-pb"><button class="adm-btn adm-fire${(ADM.trending || []).includes(p.code) ? " on" : ""}" data-a="trend" data-code="${esc(p.code)}" aria-pressed="${(ADM.trending || []).includes(p.code)}">${(ADM.trending || []).includes(p.code) ? "✓ Trending" : "＋ Trending"}</button><button class="adm-btn adm-star${(ADM.best || []).includes(p.code) ? " on" : ""}" data-a="best" data-code="${esc(p.code)}" aria-pressed="${(ADM.best || []).includes(p.code)}">${(ADM.best || []).includes(p.code) ? "★ Best seller" : "☆ Best seller"}</button><button class="adm-btn" data-a="addcol" data-row="${p.row}">+ Colour</button><button class="adm-btn" data-a="edit" data-row="${p.row}">Edit</button><button class="adm-btn danger" data-a="del" data-row="${p.row}">Delete</button></div>
   </div>`;
 }
 async function admBest(code, on, clear) {
@@ -3689,6 +3743,8 @@ document.addEventListener("click", (e) => {
   else if (k === "stock") admStock(Number(a.dataset.row), Number(a.dataset.d));
   else if (k === "best") { const c = a.dataset.code; admBest(c, !(ADM.best || []).includes(c)); }
   else if (k === "bestauto") admBest("", false, true);
+  else if (k === "trend") { const c = a.dataset.code; admTrend(c, !(ADM.trending || []).includes(c)); }
+  else if (k === "trendclear") admTrend("", false, true);
   else if (k === "offeredit") admOfferSlideForm();
   else if (k === "offerlookoff") { const lk = ADM.offer.look || {}; admOfferLookQuick({ look: Object.assign({}, lk, { off: !lk.off }) }, lk.off ? "Offer slide switched on" : "Offer slide switched off (the code still works)"); }
   else if (k === "offerlookauto") admOfferLookQuick({ clear: true }, "Back to the automatic words, font and colour");
