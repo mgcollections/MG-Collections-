@@ -50,6 +50,7 @@ const CONFIG = {
   cartKey: "MG Collections",
   ordersKey: "MG Collections orders",
   contactEmail: "mgcollectionsbgp26@gmail.com",   // shown in the Contact section and the footer. Leave "" to hide it.
+  filterPrices: [199, 499, 999],   // the price choices in the Filter box: Under ₹199, ₹199 – ₹499, ₹499 – ₹999, Above ₹999. Change the numbers if your prices change.
   priceCollections: [99, 199],   // automatic "Under ₹99" / "Under ₹199" collections: any product at or below these prices joins them by itself. Change the numbers, or use [] to switch them off.
   instagram: "mg_collection_bhagalpur",   // your Instagram name, no @. Leave "" to hide it.
   deliveryDays: "1 to 2 days",        // shown as "Delivery in Bhagalpur takes 1 to 2 days"
@@ -1178,6 +1179,48 @@ footer .foot-grid a:hover{color:#fff}
 .card-gap{visibility:hidden;pointer-events:none;user-select:none}
 .card .card-btns>.btn:not(.btn-buy){min-height:44px;line-height:1.25;display:flex;align-items:center;justify-content:center;text-align:center}
 .card .card-btns>.btn-buy{min-height:34px;display:flex;align-items:center;justify-content:center}
+
+/* Filter box */
+.filt-wrap{flex:none;position:relative;display:flex}
+.filt-btn{display:flex;align-items:center;gap:8px;padding:0 18px;border:1px solid var(--clay);background:var(--white);color:var(--clay);border-radius:var(--radius);font-family:inherit;font-weight:600;font-size:.78rem;line-height:1;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;min-height:44px}
+.filt-btn:hover{background:var(--clay);color:#fff}
+.filt-btn b{background:var(--gold);color:#fff;border-radius:10px;padding:2px 8px;font-size:.74rem;letter-spacing:0}
+#filt-back{position:fixed;inset:0;z-index:390;background:transparent}
+#filt-pop{position:absolute;right:0;top:calc(100% + 8px);width:min(440px,92vw);max-height:min(72vh,640px);display:flex;flex-direction:column;background:var(--white);border:1px solid var(--line);border-radius:8px;box-shadow:0 18px 40px rgba(7,56,63,.22);z-index:400;color:var(--clay);outline:0}
+#filt-pop[hidden],#filt-back[hidden]{display:none}
+.filt-grab{display:none}
+.filt-top{display:flex;align-items:center;gap:14px;padding:18px 22px 4px}
+.filt-top b{font-size:1.15rem;letter-spacing:.02em;margin-right:auto;font-weight:600}
+.filt-clear{border:0;background:none;color:var(--gold-dark);text-decoration:underline;font-size:.92rem;padding:6px 2px}
+.filt-x{border:0;background:none;font-size:1.05rem;color:var(--muted);padding:8px 4px;line-height:1}
+.filt-body{overflow-y:auto;padding:0 22px 8px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.fh{font-weight:600;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-dark);margin:16px 0 8px}
+.fh span{text-transform:none;letter-spacing:0;color:var(--muted);font-weight:400;font-size:.82rem}
+.fopts{display:flex;flex-wrap:wrap;gap:8px}
+.fopt{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;min-height:42px;border:1px solid var(--line);background:#fff;color:var(--clay);border-radius:6px;font-size:.9rem;font-family:inherit}
+.fopt:hover{border-color:var(--clay)}
+.fopt.on{background:var(--clay);border-color:var(--clay);color:#fff}
+.fopt .fsw{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.18);flex:none}
+.frow{display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px;font-size:1rem}
+.fsw-btn{width:48px;height:28px;border-radius:14px;border:0;background:#cfc6b2;position:relative;padding:0;transition:background .2s}
+.fsw-btn i{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.fsw-btn.on{background:var(--clay)}.fsw-btn.on i{left:23px}
+.filt-foot{padding:12px 22px 18px;border-top:1px solid var(--line);background:var(--white);border-radius:0 0 8px 8px}
+.filt-show{width:100%;border:0;background:var(--clay);color:#fff;padding:15px;border-radius:6px;letter-spacing:.14em;font-size:.84rem;font-weight:600;text-transform:uppercase;font-family:inherit}
+#filt-applied{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:2px 0 10px}
+#filt-applied:empty{display:none}
+.fa-tag{border:1px solid var(--clay);background:var(--white);color:var(--clay);border-radius:30px;padding:6px 12px;font-size:.82rem;font-family:inherit}
+.fa-tag span{margin-left:4px;font-size:.75rem;color:var(--gold-dark)}
+.fa-clear{border:0;background:none;color:var(--gold-dark);text-decoration:underline;font-size:.85rem;padding:6px 4px}
+html:has(#filt-back.on){overflow:hidden}
+@media(max-width:900px){
+  #filt-back{background:rgba(7,56,63,.5)}
+  #filt-pop{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:90vh;border:0;border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(7,56,63,.3);padding-bottom:env(safe-area-inset-bottom)}
+  .filt-grab{display:block;width:44px;height:4px;border-radius:2px;background:#d8cdb4;margin:10px auto 0}
+  .filt-top{padding:12px 20px 2px}.filt-body{padding:0 20px 8px}.filt-foot{padding:12px 20px 16px;border-radius:0}
+  .filt-btn{padding:0 14px}
+  #filt-applied{justify-content:flex-start}
+}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='40' fill='%2307383f'/%3E%3Cg transform='translate(0.52 22.70) scale(0.3568)'%3E%3Cpath d='M73.3 267.33 75.73 151.23Q66.28 134.49 51.7 134.49Q50.89 134.49 50.89 132.87Q50.89 131.25 51.7 131.25Q56.83 131.25 62.63 131.52Q68.44 131.79 72.49 131.79Q78.43 131.79 83.16 131.52Q87.88 131.25 90.58 131.25Q94.36 131.25 96.38 133.81Q98.41 136.38 103 145.29L162.4 261.66L216.13 138Q217.75 134.49 219.64 132.87Q221.53 131.25 224.23 131.25Q226.66 131.25 229.5 131.52Q232.33 131.79 236.38 131.79Q244.48 131.79 250.15 131.52Q255.82 131.25 261.22 131.25Q262.03 131.25 262.03 132.87Q262.03 134.49 261.22 134.49Q248.8 134.49 242.86 139.08Q236.92 143.67 237.46 154.74L243.4 278.13Q243.94 285.96 245.43 290.01Q246.91 294.06 251.37 295.41Q255.82 296.76 264.46 296.76Q265 296.76 265 298.38Q265 300 264.46 300Q257.44 300 248.8 299.73Q240.16 299.46 230.71 299.46Q221.26 299.46 213.03 299.73Q204.79 300 198.04 300Q197.5 300 197.5 298.38Q197.5 296.76 198.04 296.76Q211 296.76 214.78 293.25Q218.56 289.74 217.75 278.13L212.35 163.11L154.84 298.11Q154.57 299.19 152.68 299.19Q150.79 299.19 150.25 298.11L82.75 164.73L80.32 267.33Q80.05 281.64 85.85 289.2Q91.66 296.76 103.27 296.76Q104.08 296.76 104.08 298.38Q104.08 300 103.27 300Q97.33 300 91.12 299.73Q84.91 299.46 77.08 299.46Q68.98 299.46 62.37 299.73Q55.75 300 49.81 300Q49 300 49 298.38Q49 296.76 49.81 296.76Q60.88 296.76 66.95 289.2Q73.03 281.64 73.3 267.33Z M434.36 303.24Q410.87 303.24 392.38 296.36Q373.88 289.47 361.05 277.46Q348.23 265.44 341.62 249.78Q335 234.12 335 216.03Q335 196.32 342.83 180.25Q350.66 164.19 364.7 152.58Q378.74 140.97 397.64 134.62Q416.54 128.28 438.95 128.28Q452.18 128.28 465 130.44Q477.83 132.6 485.93 136.65Q488.63 137.73 489.03 138.4Q489.44 139.08 489.71 142.86L493.22 178.23Q493.22 179.04 491.87 179.31Q490.52 179.58 489.98 178.77Q487.82 172.02 483.1 164.19Q478.37 156.36 471.08 149.47Q463.79 142.59 453.66 138Q443.54 133.41 430.31 133.41Q411.68 133.41 396.56 142.86Q381.44 152.31 372.53 169.59Q363.62 186.87 363.62 210.9Q363.62 229.53 369.02 245.32Q374.42 261.12 384.54 273.27Q394.67 285.42 408.98 292.17Q423.29 298.92 441.11 298.92Q452.18 298.92 458.93 296.22Q465.68 293.52 468.65 286.37Q471.62 279.21 471.62 265.98Q471.62 253.02 470.13 246.94Q468.65 240.87 462.71 238.98Q456.77 237.09 443.54 237.09Q441.92 237.09 441.92 234.93Q441.92 232.77 443.27 232.77Q461.63 233.85 476.35 233.99Q491.06 234.12 507.26 233.31Q508.34 233.31 508.61 235.2Q508.61 236.55 508.07 236.82Q507.8 237.09 507.26 237.09Q502.13 236.82 499.7 238.84Q497.27 240.87 496.59 247.62Q495.92 254.37 495.92 268.68Q495.92 277.59 496.46 281.91Q497 286.23 497.4 288.25Q497.81 290.28 497.81 292.44Q497.81 294.06 497.27 294.6Q496.73 295.14 494.84 295.68Q480.53 298.92 464.6 301.08Q448.67 303.24 434.36 303.24Z' fill='%23f2e8d5'/%3E%3Cpath d='M300.0,115.2 L300.0,318.0' stroke='%23d9b873' stroke-width='8.97' fill='none'/%3E%3C/g%3E%3C/svg%3E">
 </head>
@@ -1632,8 +1675,32 @@ function cardHTML(p) {
   </div>`;
 }
 
+/* ---------- Filter box (category, price, colour, discount, in stock) ---------- */
+let FILT = { cats: [], price: "", colours: [], disc: 0, stock: false };      // cats: the categories ticked in the box (empty = use the category button)
+const selCats = () => FILT.cats.length ? FILT.cats : (activeCategory === "all" ? [] : [activeCategory]);
+const filtGroups = () => (selCats().length ? 1 : 0) + (FILT.price ? 1 : 0) + (FILT.colours.length ? 1 : 0) + (FILT.disc ? 1 : 0) + (FILT.stock ? 1 : 0);
+const filtOther = () => (FILT.price ? 1 : 0) + (FILT.colours.length ? 1 : 0) + (FILT.disc ? 1 : 0) + (FILT.stock ? 1 : 0);
+const filtBands = () => {
+  const pts = [...new Set((CONFIG.filterPrices || []).map(Number).filter(n => n > 0))].sort((a, b) => a - b), out = [];
+  pts.forEach((n, i) => { const lo = i ? pts[i - 1] : 0; out.push({ id: lo + "-" + n, lo, hi: n, label: i ? `₹${lo} – ₹${n}` : `Under ₹${n}` }); });
+  if (pts.length) out.push({ id: pts[pts.length - 1] + "-", lo: pts[pts.length - 1], hi: Infinity, label: `Above ₹${pts[pts.length - 1]}` });
+  return out;
+};
+const inBand = (p, b) => p.price <= b.hi && (b.lo === 0 || p.price > b.lo);
+const pctOff = (p) => p.mrp > p.price && p.price > 0 ? Math.round((1 - p.price / p.mrp) * 100) : 0;
+const inStockP = (p) => p.variants.some(v => v.stock > 0);
+const colKey = (c) => String(c || "").trim().toLowerCase();
+function filtApply(list) {
+  if (FILT.price) { const b = filtBands().find(x => x.id === FILT.price); if (b) list = list.filter(p => inBand(p, b)); }
+  if (FILT.colours.length) list = list.filter(p => p.variants.some(v => FILT.colours.includes(colKey(v.colour)) && (!FILT.stock || v.stock > 0)));
+  if (FILT.disc) list = list.filter(p => pctOff(p) >= FILT.disc);
+  if (FILT.stock) list = list.filter(inStockP);
+  return list;
+}
 function filteredProducts() {
-  let list = activeCategory === "all" ? CATALOG.slice() : CATALOG.filter(p => p.category === activeCategory);
+  const sc = selCats();
+  let list = sc.length ? CATALOG.filter(p => sc.includes(p.category)) : CATALOG.slice();
+  list = filtApply(list);
   if (activeCollection) { const inCol = new Set((collectionMap().get(activeCollection) || []).map(x => x.id)); list = list.filter(p => inCol.has(p.id)); }
   const q = searchTerm.trim().toLowerCase();
   if (q) list = list.filter(p => (p.name + " " + p.description + " " + p.category + " " + p.variants.map(v => v.colour).join(" ")).toLowerCase().includes(q));
@@ -1641,9 +1708,72 @@ function filteredProducts() {
   if (sortMode === "high") list.sort((a, b) => b.price - a.price);
   return list;
 }
+
+function isCatOn(c) { return c === "all" ? !selCats().length : selCats().includes(c); }
+const SWATCH = { gold: "#d4a937", golden: "#d4a937", silver: "#c4c8cc", "rose gold": "#d9a08e", rosegold: "#d9a08e", antique: "#8a6d2f", "antique gold": "#8a6d2f", copper: "#b87333", black: "#222", white: "#fff", red: "#c0392b", maroon: "#7b1e2b", pink: "#e8879f", green: "#2f6b5e", blue: "#2a5d9f", purple: "#6b3f8a", multi: "linear-gradient(90deg,#d4a937,#c0392b,#2f6b5e,#2a5d9f)", multicolour: "linear-gradient(90deg,#d4a937,#c0392b,#2f6b5e,#2a5d9f)", oxidised: "#555", oxidized: "#555" };
+function filtColours() {            // every colour in the catalogue, the most used first
+  const n = new Map();
+  CATALOG.forEach(p => { const seen = new Set(); p.variants.forEach(v => { const k = colKey(v.colour); if (k && !seen.has(k)) { seen.add(k); const e = n.get(k) || { key: k, label: String(v.colour).trim(), n: 0 }; e.n++; n.set(k, e); } }); });
+  return [...n.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+}
+function filtAppliedHTML() {        // the small removable tags under the category buttons
+  const t = [], b = filtBands().find(x => x.id === FILT.price);
+  if (b) t.push(["price", b.label]);
+  FILT.colours.forEach(k => t.push(["colour:" + k, (filtColours().find(c => c.key === k) || { label: k }).label]));
+  if (FILT.disc) t.push(["disc", FILT.disc + "% off or more"]);
+  if (FILT.stock) t.push(["stock", "In stock only"]);
+  if (!t.length) return "";
+  return t.map(([k, l]) => `<button type="button" class="fa-tag" data-fx="${esc(k)}" aria-label="Remove filter ${esc(l)}">${esc(l)} <span aria-hidden="true">✕</span></button>`).join("") + `<button type="button" class="fa-clear" data-f="clear">Clear all</button>`;
+}
+function filtPanelHTML() {
+  const cats = [...new Set(CATALOG.map(p => p.category))], sc = selCats(), bands = filtBands().filter(b => CATALOG.some(p => inBand(p, b))), cols = filtColours();
+  const discs = [30, 50].filter(n => CATALOG.some(p => pctOff(p) >= n)), n = filteredProducts().length;
+  const opt = (on, attrs, inner) => `<button type="button" class="fopt${on ? " on" : ""}" aria-pressed="${on ? "true" : "false"}" ${attrs}>${inner}</button>`;
+  const head = (t, sub) => `<div class="fh">${t}${sub ? ` <span>${sub}</span>` : ""}</div>`;
+  let h = `<div class="filt-grab" aria-hidden="true"></div><div class="filt-top"><b>Filter</b>${filtGroups() ? `<button type="button" class="filt-clear" data-f="clear">Clear all</button>` : ""}<button type="button" class="filt-x" data-f="close" aria-label="Close filter">✕</button></div><div class="filt-body">`;
+  if (cats.length > 1) h += head("Category", "pick one or more") + `<div class="fopts">${cats.map(c => opt(sc.includes(c), `data-f="cat" data-v="${esc(c)}"`, esc(c))).join("")}</div>`;
+  if (bands.length) h += head("Price") + `<div class="fopts">${bands.map(b => opt(FILT.price === b.id, `data-f="price" data-v="${esc(b.id)}"`, esc(b.label))).join("")}</div>`;
+  if (cols.length) h += head("Colour") + `<div class="fopts">${cols.map(c => { const sw = SWATCH[c.key] || "#e4d9c2", on = FILT.colours.includes(c.key); return opt(on, `data-f="colour" data-v="${esc(c.key)}"`, `<i class="fsw" style="background:${sw}"></i>${esc(c.label)}${on ? " ✓" : ""}`); }).join("")}</div>`;
+  if (discs.length) h += head("Discount") + `<div class="fopts">${discs.map(d => opt(FILT.disc === d, `data-f="disc" data-v="${d}"`, d + "% off or more")).join("")}</div>`;
+  h += `<div class="frow"><span id="fl-stock">In stock only</span><button type="button" class="fsw-btn${FILT.stock ? " on" : ""}" role="switch" aria-checked="${FILT.stock ? "true" : "false"}" aria-labelledby="fl-stock" data-f="stock"><i></i></button></div></div>`;
+  h += `<div class="filt-foot">${n ? `<button type="button" class="filt-show" data-f="close">Show ${n} product${n > 1 ? "s" : ""}</button>` : `<button type="button" class="filt-show" data-f="clear">No products match: clear filters</button>`}</div>`;
+  return h;
+}
+function filtRender() {
+  const pop = $("#filt-pop"); if (!pop || pop.hidden) return;
+  const body = pop.querySelector(".filt-body"), top = body ? body.scrollTop : 0, f = document.activeElement && document.activeElement.dataset ? { f: document.activeElement.dataset.f, v: document.activeElement.dataset.v } : null;
+  pop.innerHTML = filtPanelHTML();
+  const nb = pop.querySelector(".filt-body"); if (nb) nb.scrollTop = top;
+  if (f && f.f) { const again = [...pop.querySelectorAll("[data-f]")].find(x => x.dataset.f === f.f && x.dataset.v === f.v); if (again) again.focus({ preventScroll: true }); }
+}
+function filtOpen(on) {
+  const pop = $("#filt-pop"), back = $("#filt-back"), btn = $("#filt-btn"); if (!pop || !back || !btn) return;
+  pop.hidden = !on; back.hidden = !on; back.classList.toggle("on", on); btn.setAttribute("aria-expanded", on ? "true" : "false");
+  if (on) { pop.innerHTML = filtPanelHTML(); pop.focus({ preventScroll: true }); } else { pop.innerHTML = ""; btn.focus({ preventScroll: true }); }
+}
+function filtChanged() { paintShop(); filtRender(); }
+document.addEventListener("click", (e) => {
+  const t = e.target; if (!t.closest) return;
+  if (t.closest("#filt-btn")) { const pop = $("#filt-pop"); filtOpen(pop ? pop.hidden : false); return; }
+  if (t.id === "filt-back") { filtOpen(false); return; }
+  const fx = t.closest("[data-fx]");
+  if (fx) { const k = fx.dataset.fx; if (k === "price") FILT.price = ""; else if (k === "disc") FILT.disc = 0; else if (k === "stock") FILT.stock = false; else if (k.startsWith("colour:")) FILT.colours = FILT.colours.filter(c => c !== k.slice(7)); filtChanged(); return; }
+  const o = t.closest("[data-f]"); if (!o) return;
+  const f = o.dataset.f, v = o.dataset.v;
+  if (f === "close") { filtOpen(false); return; }
+  if (f === "clear") { FILT = { cats: [], price: "", colours: [], disc: 0, stock: false }; activeCategory = "all"; filtChanged(); return; }
+  if (f === "cat") { const cur = selCats().slice(), i = cur.indexOf(v); if (i >= 0) cur.splice(i, 1); else cur.push(v); FILT.cats = cur; activeCategory = "all"; }
+  else if (f === "price") FILT.price = FILT.price === v ? "" : v;
+  else if (f === "colour") FILT.colours = FILT.colours.includes(v) ? FILT.colours.filter(c => c !== v) : FILT.colours.concat(v);
+  else if (f === "disc") FILT.disc = FILT.disc === Number(v) ? 0 : Number(v);
+  else if (f === "stock") FILT.stock = !FILT.stock;
+  filtChanged();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const pop = $("#filt-pop"); if (pop && !pop.hidden) { e.preventDefault(); filtOpen(false); } } });
+window.addEventListener("hashchange", () => { const pop = $("#filt-pop"); if (pop && !pop.hidden) filtOpen(false); });
 function gridHTML() {
   const list = filteredProducts();
-  return list.length ? `<div class="grid">${list.map(cardHTML).join("")}</div>` : `<div class="empty">No products found.</div>`;
+  return list.length ? `<div class="grid">${list.map(cardHTML).join("")}</div>` : `<div class="empty">${filtGroups() ? `No products match these filters.<br><button type="button" class="btn btn-outline" data-f="clear" style="margin-top:14px">Clear filters</button>` : "No products found."}</div>`;
 }
 
 /* ---------- Pages ---------- */
@@ -1719,10 +1849,13 @@ function renderHome() {
           <option value="low" ${sortMode === "low" ? "selected" : ""}>Price: Low to High</option>
           <option value="high" ${sortMode === "high" ? "selected" : ""}>Price: High to Low</option>
         </select>
+        <div class="filt-wrap"><button type="button" id="filt-btn" class="filt-btn" aria-haspopup="dialog" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg><span>Filter</span><b id="filt-badge"${filtGroups() ? "" : " hidden"}>${filtGroups()}</b></button>
+          <div id="filt-back" hidden></div><div id="filt-pop" role="dialog" aria-label="Filter products" tabindex="-1" hidden></div></div>
       </div>
       <div class="filters">
-        ${cats.map(c => `<button class="chip ${c === activeCategory ? "active" : ""}" data-cat="${esc(c)}">${c === "all" ? "All" : esc(c)}</button>`).join("")}
+        ${cats.map(c => `<button class="chip ${isCatOn(c) ? "active" : ""}" data-cat="${esc(c)}">${c === "all" ? "All" : esc(c)}</button>`).join("")}
       </div>
+      <div id="filt-applied">${filtAppliedHTML()}</div>
       <div id="col-note">${colNoteHTML()}</div>
       <div id="grid-wrap">${gridHTML()}</div>
     </div>
@@ -1955,7 +2088,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") drawerClos
 document.addEventListener("submit", (e) => {
   if (e.target.id !== "m-search") return;
   e.preventDefault();
-  const q = $("#m-q"); searchTerm = q ? q.value : ""; activeCategory = "all"; activeCollection = "";
+  const q = $("#m-q"); searchTerm = q ? q.value : ""; activeCategory = "all"; activeCollection = ""; FILT.cats = [];
   if (q) q.blur();
   const s = $("#search"); if (s) s.value = searchTerm;
   if ((location.hash || "#/") === "#/" && paintShop()) { scrollToShop(); return; }
@@ -1974,7 +2107,9 @@ function paintShop() {                   // refresh only the chips and the grid,
   const g = $("#grid-wrap"); if (!g) return false;
   g.innerHTML = gridHTML();
   const cn = $("#col-note"); if (cn) cn.innerHTML = colNoteHTML();
-  document.querySelectorAll("#shop .chip").forEach(c => c.classList.toggle("active", c.dataset.cat === activeCategory));
+  document.querySelectorAll("#shop .chip").forEach(c => c.classList.toggle("active", isCatOn(c.dataset.cat)));
+  const fa = $("#filt-applied"); if (fa) fa.innerHTML = filtAppliedHTML();
+  const fb = $("#filt-badge"); if (fb) { fb.textContent = filtGroups(); fb.hidden = !filtGroups(); }
   return true;
 }
 function goHome(then) {
@@ -1982,7 +2117,7 @@ function goHome(then) {
   if ((location.hash || "#/") === "#/") route(); else location.hash = "#/";
 }
 function showCategory(c) {
-  activeCategory = c; activeCollection = "";
+  activeCategory = c; activeCollection = ""; FILT.cats = [];
   if ((location.hash || "#/") === "#/" && paintShop()) { scrollToShop(); return; }
   goHome(scrollToShop);
 }
@@ -4463,7 +4598,7 @@ function collectionTilesHTML() {
 }
 function colNoteHTML() { return activeCollection ? `<div class="col-note">Collection: <b>${esc(activeCollection)}</b> <button type="button" data-col-clear>Show everything</button></div>` : ""; }
 function showCollection(name) {
-  activeCollection = name; activeCategory = "all";
+  activeCollection = name; activeCategory = "all"; FILT.cats = [];
   if ((location.hash || "#/") === "#/" && paintShop()) { scrollToShop(); return; }
   goHome(scrollToShop);
 }
