@@ -50,6 +50,7 @@ const CONFIG = {
   cartKey: "MG Collections",
   ordersKey: "MG Collections orders",
   contactEmail: "mgcollectionsbgp26@gmail.com",   // shown in the Contact section and the footer. Leave "" to hide it.
+  priceCollections: [99, 199],   // automatic "Under ₹99" / "Under ₹199" collections: any product at or below these prices joins them by itself. Change the numbers, or use [] to switch them off.
   instagram: "mg_collection_bhagalpur",   // your Instagram name, no @. Leave "" to hide it.
   deliveryDays: "1 to 2 days",        // shown as "Delivery in Bhagalpur takes 1 to 2 days"
   whatsappNumber: "917033612418",     // e.g. "919876543210" (country code + number, no + or spaces). Leave "" to hide the WhatsApp button
@@ -1633,7 +1634,7 @@ function cardHTML(p) {
 
 function filteredProducts() {
   let list = activeCategory === "all" ? CATALOG.slice() : CATALOG.filter(p => p.category === activeCategory);
-  if (activeCollection) list = list.filter(p => p.collection === activeCollection);
+  if (activeCollection) { const inCol = new Set((collectionMap().get(activeCollection) || []).map(x => x.id)); list = list.filter(p => inCol.has(p.id)); }
   const q = searchTerm.trim().toLowerCase();
   if (q) list = list.filter(p => (p.name + " " + p.description + " " + p.category + " " + p.variants.map(v => v.colour).join(" ")).toLowerCase().includes(q));
   if (sortMode === "low") list.sort((a, b) => a.price - b.price);
@@ -4444,6 +4445,12 @@ let activeCollection = "";
 function collectionMap() {
   const by = new Map();
   CATALOG.forEach(p => { if (p.collection) { if (!by.has(p.collection)) by.set(p.collection, []); by.get(p.collection).push(p); } });
+  // automatic price collections ("Under ₹99", "Under ₹199"): every product in stock at or below that price joins by itself. It is the same product, so there is still only one stock count.
+  [...new Set((CONFIG.priceCollections || []).map(Number).filter(n => n > 0))].sort((a, b) => a - b).forEach(n => {
+    const name = "Under ₹" + n, have = by.get(name) || [];
+    const add = CATALOG.filter(p => p.price > 0 && p.price <= n && p.variants.some(v => v.stock > 0) && !have.includes(p));
+    if (have.length || add.length) by.set(name, have.concat(add));
+  });
   return by;
 }
 function collectionTilesHTML() {
