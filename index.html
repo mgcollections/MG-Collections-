@@ -1231,10 +1231,22 @@ html:has(#filt-back.on){overflow:hidden}
 .trend-head{display:flex;align-items:center;justify-content:center;gap:16px;text-align:center;margin:20px 0 16px}
 .trend-head h2{font-family:inherit;font-size:1.5rem;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);margin:0;font-weight:700;line-height:1.1}
 .trend-head p{margin:5px 0 0;color:var(--gold-dark);font-size:.9rem;letter-spacing:.04em}
-.trend-flame{width:34px;height:34px;fill:#e09a2b;flex:none;filter:drop-shadow(0 2px 4px rgba(138,109,47,.35));transform-origin:50% 90%;animation:trendflick 2.4s ease-in-out infinite}
-.trend-flame:last-child{animation-delay:1.2s}
-@keyframes trendflick{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.1) rotate(2deg)}}
-@media(prefers-reduced-motion:reduce){.trend-flame{animation:none}}
+.trend-head h2{background:linear-gradient(100deg,var(--clay) 0%,var(--clay) 36%,#b9831f 44%,#f7d77c 50%,#b9831f 56%,var(--clay) 64%,var(--clay) 100%);background-size:260% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--clay);animation:trendshine 5s ease-in-out infinite}
+@keyframes trendshine{0%{background-position:100% 0}35%,100%{background-position:0% 0}}
+@media(prefers-reduced-motion:reduce){.trend-head h2{animation:none;background:none;-webkit-text-fill-color:currentColor}}
+.trend-title{position:relative;display:inline-block}
+.trend-sparks{position:absolute;inset:0;pointer-events:none}
+.trend-sparks i{position:absolute;width:var(--sz);height:var(--sz);margin:calc(var(--sz)/-2) 0 0 calc(var(--sz)/-2);background:radial-gradient(circle,#fffdf0 0,#ffe28a 28%,#e5a92c 70%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0;transform:scale(0) rotate(0);animation:trendtwinkle 5s ease-in-out infinite;will-change:transform,opacity}
+@keyframes trendtwinkle{0%{opacity:0;transform:scale(0) rotate(0)}4%{opacity:1;transform:scale(1.15) rotate(45deg)}9%{opacity:.9;transform:scale(.7) rotate(90deg)}13%,100%{opacity:0;transform:scale(0) rotate(120deg)}}
+@media(prefers-reduced-motion:reduce){.trend-sparks{display:none}}
+.trend-flame{width:34px;height:34px;fill:#e09a2b;flex:none;filter:drop-shadow(0 2px 4px rgba(138,109,47,.35));}
+@keyframes flameout{0%{transform:scale(1,1) skewX(0) translateY(0)}14%{transform:scale(.94,1.08) skewX(-4deg) translateY(-.2px)}29%{transform:scale(1.05,.95) skewX(3deg)}43%{transform:scale(.96,1.1) skewX(-2deg) translateY(-.3px)}61%{transform:scale(1.04,.96) skewX(4deg)}78%{transform:scale(.95,1.07) skewX(-3deg) translateY(-.2px)}100%{transform:scale(1,1) skewX(0) translateY(0)}}
+@keyframes flamein{0%,100%{transform:scale(1,1);opacity:.95}20%{transform:scale(.85,1.18);opacity:1}45%{transform:scale(1.1,.9);opacity:.85}70%{transform:scale(.9,1.14);opacity:1}}
+.trend-flame .fl-out,.trend-flame .fl-in{transform-box:fill-box;transform-origin:50% 100%;will-change:transform}
+.trend-flame .fl-out{animation:flameout 1.15s ease-in-out infinite}
+.trend-flame .fl-in{fill:#fff0b0;animation:flamein .85s ease-in-out infinite}
+.trend-flame:last-child .fl-out{animation-delay:-.5s}.trend-flame:last-child .fl-in{animation-delay:-.3s}
+@media(prefers-reduced-motion:reduce){.trend-flame .fl-out,.trend-flame .fl-in{animation:none;will-change:auto}}
 .trend-row{padding-top:6px}
 .trend-tag{position:absolute;left:10px;bottom:10px;z-index:2;display:inline-flex;align-items:center;gap:5px;background:var(--clay);color:#f4dca0;font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:5px 9px 5px 7px;line-height:1.2;border-radius:2px}
 .trend-tag svg{width:12px;height:12px;fill:#f0b44a}
@@ -1831,9 +1843,9 @@ const trendOn = () => CONFIG.trendOn !== false;
 const trendProducts = () => !trendOn() ? [] : TREND.map(findProduct).filter(p => p && inStockP(p)).slice(0, 8);      // a sold-out design drops out by itself
 function trendHTML() {              // the "Trending now" band on the home page, picked by hand with the Trending button in Admin
   const list = trendProducts(); if (!list.length) return "";
-  const flame = `<svg class="trend-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.5 3-1 4.8-2.6 6.6C8.2 10.6 6.6 12.4 6.6 15.2a5.4 5.4 0 0 0 10.8 0c0-1.9-.8-3.4-1.7-4.7-.3 1.1-1 1.9-2 2.2.9-3.2.4-7.8-1.3-10.5z"/></svg>`;
+  const flame = `<svg class="trend-flame" viewBox="0 0 24 24" aria-hidden="true"><path class="fl-out" d="M12.4 2.2c.5 3-1 4.8-2.6 6.6C8.2 10.6 6.6 12.4 6.6 15.2a5.4 5.4 0 0 0 10.8 0c0-1.9-.8-3.4-1.7-4.7-.3 1.1-1 1.9-2 2.2.9-3.2.4-7.8-1.3-10.5z"/><path class="fl-in" d="M12 11.2c.4 1.6-1.6 2.7-1.6 4.7a1.9 1.9 0 0 0 3.8 0c0-1.3-.7-1.8-1-2.7-.3.5-.7.7-1.2.8z"/></svg>`;
   return `<section class="trend-band" aria-label="Trending now"><div class="container home-block">
-    <div class="trend-head">${flame}<div><h2>Trending Now</h2><p>Our most-loved pieces right now</p></div>${flame}</div>
+    <div class="trend-head">${flame}<div><div class="trend-title"><h2>Trending Now</h2><span class="trend-sparks" aria-hidden="true"><i style="left:4%;top:18%;--sz:16px;animation-delay:0.55s"></i><i style="left:17%;top:-4%;--sz:12px;animation-delay:0.7s"></i><i style="left:36%;top:72%;--sz:14px;animation-delay:0.9s"></i><i style="left:55%;top:-2%;--sz:18px;animation-delay:1.05s"></i><i style="left:71%;top:70%;--sz:12px;animation-delay:1.2s"></i><i style="left:84%;top:6%;--sz:15px;animation-delay:1.35s"></i><i style="left:96%;top:52%;--sz:14px;animation-delay:1.5s"></i></span></div><p>Our most-loved pieces right now</p></div>${flame}</div>
     <div class="row-wrap">${ROW_ARROW(-1)}<div class="best-row trend-row" id="trend-row">${list.map(p => cardHTML(p, { trend: true })).join("")}</div>${ROW_ARROW(1)}</div>
   </div></section>`;
 }
