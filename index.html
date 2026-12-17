@@ -1946,6 +1946,7 @@ function renderHome() {
     ${wholesaleBlockHTML() ? `<div class="container home-block">${wholesaleBlockHTML()}</div>` : ""}
     ${homeReviewsHTML()}`;
   slInit();
+  shopTrail();
 }
 
 /* =====================================================
@@ -2195,8 +2196,33 @@ function paintShop() {                   // refresh only the chips and the grid,
   document.querySelectorAll("#shop .chip").forEach(c => c.classList.toggle("active", isCatOn(c.dataset.cat)));
   const fa = $("#filt-applied"); if (fa) fa.innerHTML = filtAppliedHTML();
   const fb = $("#filt-badge"); if (fb) { fb.textContent = filtGroups(); fb.hidden = !filtGroups(); }
+  shopTrail();
   return true;
 }
+/* ---------- Phone Back button ----------
+   Opening a category, a collection, a filter or a search does not change the page address, so Back used to close the app.
+   Now the first such step leaves one step in the phone's history: Back goes to the plain home page (banners, slides), and Back again leaves the shop. */
+let SHOP_PUSHED = false, SHOP_SILENT = false;
+const shopIsFiltered = () => activeCategory !== "all" || !!activeCollection || filtGroups() > 0 || !!searchTerm.trim();
+function shopTrail() {
+  if ((location.hash || "#/") !== "#/") return;
+  if (shopIsFiltered()) {
+    if (!SHOP_PUSHED) { try { history.pushState({ mg: "shop" }, ""); SHOP_PUSHED = true; } catch {} }
+  } else if (SHOP_PUSHED) {                       // the customer cleared everything by hand: take that extra step out of the history so Back is not wasted
+    SHOP_PUSHED = false; SHOP_SILENT = true; try { history.back(); } catch { SHOP_SILENT = false; }
+  }
+}
+window.addEventListener("popstate", (e) => {
+  if (SHOP_SILENT) { SHOP_SILENT = false; return; }
+  const onShopStep = !!(e.state && e.state.mg === "shop");
+  if (onShopStep) { SHOP_PUSHED = true; return; }  // coming back to the shop (for example from a product page): keep what they were looking at
+  if (SHOP_PUSHED && (location.hash || "#/") === "#/") {      // Back from the filtered shop: the plain home page, from the top
+    SHOP_PUSHED = false;
+    activeCategory = "all"; activeCollection = ""; searchTerm = ""; sortMode = "featured";
+    FILT.cats = []; FILT.price = ""; FILT.colours = []; FILT.disc = 0; FILT.stock = false;
+    route(); const top = () => window.scrollTo(0, 0); top(); requestAnimationFrame(top); setTimeout(top, 90); setTimeout(top, 280);     // the browser puts back the old scroll spot a moment later: win that, so the banner is what they see
+  } else if (!onShopStep && SHOP_PUSHED) SHOP_PUSHED = false;
+});
 function goHome(then) {
   afterHome = then;
   if ((location.hash || "#/") === "#/") route(); else location.hash = "#/";
@@ -4634,7 +4660,7 @@ document.addEventListener("input", (e) => {
     refreshTotals(); updateAreaHint();
   }
   if (e.target.id === "f-phone") e.target.value = e.target.value.replace(/[^\d+\s-]/g, "");
-  if (e.target.id === "search") { searchTerm = e.target.value; $("#grid-wrap").innerHTML = gridHTML(); const mq = $("#m-q"); if (mq) mq.value = searchTerm; }
+  if (e.target.id === "search") { searchTerm = e.target.value; $("#grid-wrap").innerHTML = gridHTML(); const mq = $("#m-q"); if (mq) mq.value = searchTerm; shopTrail(); }
 });
 document.addEventListener("change", (e) => {
   if (e.target.id === "sort") { sortMode = e.target.value; $("#grid-wrap").innerHTML = gridHTML(); }
@@ -4878,8 +4904,23 @@ function setProductSeo(p) {
   try { const s = document.createElement("script"); s.type = "application/ld+json"; s.id = "ld-product"; s.textContent = JSON.stringify(productLd(p)).replace(/</g, "\\u003c"); document.head.appendChild(s); } catch { /* ignore */ }
 }
 
+/** A customer who lands straight on a product (an Instagram or WhatsApp link): put the home page one step underneath, so Back shows the shop first and the app closes only on the next Back. */
+function homeUnder() {
+  try {
+    const h = location.hash || "";
+    if (!/^#\/(product\/|best$|new$)/.test(h)) return;
+    if (history.state && history.state.mg) return;                              // already done for this page
+    const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (nav && nav.type !== "navigate") return;                                 // a reload or Back inside the shop already has its own history
+    try { if (document.referrer && new URL(document.referrer).origin === location.origin) return; } catch {}
+    const base = location.pathname + location.search;
+    history.replaceState({ mg: "home" }, "", base + "#/");
+    history.pushState({ mg: "deep" }, "", base + h);
+  } catch {}
+}
 window.addEventListener("DOMContentLoaded", () => {
-  document.title = CONFIG.storeName + " — " + CONFIG.tagline;
+  document.title = CONFIG.storeName
+  homeUnder(); + " — " + CONFIG.tagline;
   $("#logo-text").textContent = CONFIG.storeName.replace(/^\s*MG\s+/i, "");
   { const dl = $("#drawer-logo"); if (dl) dl.textContent = CONFIG.storeName; }
   paintAnnounce();
